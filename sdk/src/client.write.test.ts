@@ -11,7 +11,7 @@ import {
   TransactionBuilder,
   rpc,
 } from '@stellar/stellar-sdk';
-import { StarboundClient } from './client.js';
+import { StarboundClient, submitAndConfirm } from './client.js';
 import { TransactionRejectedError, TransactionFailedError, NetworkError } from './errors.js';
 
 const CONTRACT_ID = StrKey.encodeContract(Buffer.alloc(32, 5));
@@ -23,7 +23,7 @@ function makeClient(server: Partial<rpc.Server>): StarboundClient {
     networkPassphrase: Networks.TESTNET,
     contractIds: { galaxyMap: CONTRACT_ID, resources: CONTRACT_ID, fleet: CONTRACT_ID, battle: CONTRACT_ID },
   });
-  (client as any).server = server;
+  Object.defineProperty(client, 'server', { value: server });
   return client;
 }
 
@@ -56,6 +56,42 @@ function realSigner(): (xdr: string) => Promise<string> {
   };
 }
 
+describe('submitAndConfirm', () => {
+  it('signs the transaction, submits it, and polls the accepted hash', async () => {
+    const server = baseServer();
+    const tx = buildRealTransaction();
+    const sign = vi.fn().mockImplementation(async (unsignedXdr: string) => unsignedXdr);
+
+    const result = await submitAndConfirm(server as unknown as rpc.Server, Networks.TESTNET, tx, sign);
+
+    expect(sign).toHaveBeenCalledWith(tx.toXDR());
+    expect(server.sendTransaction).toHaveBeenCalledTimes(1);
+    expect(server.pollTransaction).toHaveBeenCalledWith('HASH1');
+    expect(result.status).toBe(rpc.Api.GetTransactionStatus.SUCCESS);
+  });
+
+  it('rejects transactions that the network does not accept', async () => {
+    const server = baseServer({
+      sendTransaction: vi.fn().mockResolvedValue({ status: 'ERROR', hash: 'HASH1', latestLedger: 1 }),
+    });
+
+    await expect(
+      submitAndConfirm(server as unknown as rpc.Server, Networks.TESTNET, buildRealTransaction(), realSigner())
+    ).rejects.toBeInstanceOf(TransactionRejectedError);
+    expect(server.pollTransaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects transactions that fail after processing', async () => {
+    const server = baseServer({
+      pollTransaction: vi.fn().mockResolvedValue({ status: rpc.Api.GetTransactionStatus.FAILED, txHash: 'HASH1' }),
+    });
+
+    await expect(
+      submitAndConfirm(server as unknown as rpc.Server, Networks.TESTNET, buildRealTransaction(), realSigner())
+    ).rejects.toBeInstanceOf(TransactionFailedError);
+  });
+});
+
 describe('submitTransaction', () => {
   it('sends the actual signed transaction, not the original unsigned one', async () => {
     const server = baseServer();
@@ -67,7 +103,7 @@ describe('submitTransaction', () => {
       sign: realSigner(),
     });
 
-    const sentTx = (server.sendTransaction as any).mock.calls[0][0];
+    const sentTx = vi.mocked(server.sendTransaction).mock.calls[0][0];
     expect(sentTx.signatures.length).toBeGreaterThan(0);
   });
 
@@ -93,7 +129,7 @@ describe('submitTransaction', () => {
     });
 
     expect(result.status).toBe(rpc.Api.GetTransactionStatus.SUCCESS);
-    expect((server.pollTransaction as any)).toHaveBeenCalledWith('HASH1');
+    expect(server.pollTransaction).toHaveBeenCalledWith('HASH1');
   });
 
   it('throws TransactionRejectedError (instanceof) when the network rejects the transaction', async () => {
@@ -161,7 +197,7 @@ describe('submitTransaction', () => {
       sign: realSigner(),
     });
 
-    expect((server.getAccount as any)).toHaveBeenCalledTimes(2);
+    expect(server.getAccount).toHaveBeenCalledTimes(2);
   });
 
   it('retries a transient network error on prepareTransaction and succeeds', async () => {
@@ -179,7 +215,7 @@ describe('submitTransaction', () => {
       sign: realSigner(),
     });
 
-    expect((server.prepareTransaction as any)).toHaveBeenCalledTimes(2);
+    expect(server.prepareTransaction).toHaveBeenCalledTimes(2);
   });
 
   it('throws NetworkError after repeated transient failures on getAccount', async () => {
@@ -193,7 +229,7 @@ describe('submitTransaction', () => {
     await expect(
       client.submitTransaction({ sourceAddress: SOURCE, operation: new Contract(CONTRACT_ID).call('claim_system'), sign })
     ).rejects.toBeInstanceOf(NetworkError);
-    expect((server.getAccount as any)).toHaveBeenCalledTimes(3);
+    expect(server.getAccount).toHaveBeenCalledTimes(3);
   });
 
   it('does NOT retry sendTransaction', async () => {
@@ -211,7 +247,7 @@ describe('submitTransaction', () => {
       })
     ).rejects.toBeInstanceOf(TransactionRejectedError);
     // Exactly one attempt.
-    expect((server.sendTransaction as any)).toHaveBeenCalledTimes(1);
+    expect(server.sendTransaction).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -234,8 +270,8 @@ describe('submitClassicTransaction', () => {
 
     await client.submitClassicTransaction({ sourceAddress: SOURCE, operations: trustOps(), sign: realSigner() });
 
-    const sentTx = (server.sendTransaction as any).mock.calls[0][0];
-    expect(sentTx.operations.map((op: any) => op.type)).toEqual(['changeTrust', 'changeTrust']);
+    const sentTx = vi.mocked(server.sendTransaction).mock.calls[0][0];
+    expect(sentTx.operations.map((op) => op.type)).toEqual(['changeTrust', 'changeTrust']);
     expect(sentTx.signatures.length).toBeGreaterThan(0);
   });
 
@@ -296,7 +332,7 @@ describe('submitClassicTransaction', () => {
 
     await client.submitClassicTransaction({ sourceAddress: SOURCE, operations: trustOps(), sign: realSigner() });
 
-    expect((server.getAccount as any)).toHaveBeenCalledTimes(2);
+    expect(server.getAccount).toHaveBeenCalledTimes(2);
   });
 
   it('throws NetworkError after repeated transient getAccount failures in classic path', async () => {
@@ -309,6 +345,6 @@ describe('submitClassicTransaction', () => {
     await expect(
       client.submitClassicTransaction({ sourceAddress: SOURCE, operations: trustOps(), sign: realSigner() })
     ).rejects.toBeInstanceOf(NetworkError);
-    expect((server.getAccount as any)).toHaveBeenCalledTimes(3);
+    expect(server.getAccount).toHaveBeenCalledTimes(3);
   });
 });

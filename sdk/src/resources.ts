@@ -64,7 +64,7 @@ export class ResourcesClient {
    */
   async getBalance(playerAddress: string, resource: ResourceType): Promise<bigint> {
     validateStellarAddress(playerAddress);
-    return this.client.simulateReadCall(this.client.contractIds.resources, 'balance', [
+    return this.client.simulateReadCall<bigint>(this.client.contractIds.resources, 'balance', [
       nativeToScVal(playerAddress, { type: 'address' }),
       resourceTypeToScVal(resource),
     ]);

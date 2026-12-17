@@ -21,6 +21,23 @@ import {
 /** Signs an unsigned transaction XDR string and returns the signed XDR string. */
 export type TransactionSigner = (xdr: string) => Promise<string>;
 
+/** Signs a built transaction, submits it, and returns its successful confirmation. */
+export async function submitAndConfirm(
+  server: rpc.Server,
+  networkPassphrase: string,
+  tx: Transaction,
+  sign: TransactionSigner
+): Promise<rpc.Api.GetSuccessfulTransactionResponse> {
+  const signedXdr = await sign(tx.toXDR());
+  const signedTx = TransactionBuilder.fromXDR(signedXdr, networkPassphrase) as Transaction;
+
+  const sendResult = await server.sendTransaction(signedTx);
+  verifySendWasAccepted(sendResult);
+
+  const finalResult = await server.pollTransaction(sendResult.hash);
+  return verifyTransactionSucceeded(finalResult);
+}
+
 export interface WriteCallOptions {
   /** The Stellar address that will be the transaction source. */
   sourceAddress: string;
@@ -137,6 +154,7 @@ function sleep(ms: number): Promise<void> {
 /** Low-level Soroban RPC wrapper shared by all SDK module clients. */
 export class StarboundClient {
   public readonly server: rpc.Server;
+  private readonly rpcUrl: string;
   public readonly networkPassphrase: string;
   public readonly contractIds: ContractIds;
 
@@ -147,6 +165,7 @@ export class StarboundClient {
   constructor(config: StarboundClientConfig) {
     assertCompatibleStellarSdk();
     this.server = new rpc.Server(config.rpcUrl, { allowHttp: false });
+    this.rpcUrl = new URL(config.rpcUrl).toString();
     this.networkPassphrase = config.networkPassphrase;
     this.contractIds = config.contractIds;
   }
@@ -180,7 +199,7 @@ export class StarboundClient {
 
     return {
       network,
-      rpcUrl: (this.server as any).serverURL?.toString() ?? 'unknown',
+      rpcUrl: this.rpcUrl,
       networkPassphrase: this.networkPassphrase,
     };
   }
@@ -195,10 +214,10 @@ export class StarboundClient {
    * @returns The decoded return value of the simulated call.
    * @throws If the simulation fails or the contract returns an error.
    */
-  async simulateReadCall(contractId: string, method: string, args: xdr.ScVal[] = []): Promise<any> {
+  async simulateReadCall<T = unknown>(contractId: string, method: string, args: xdr.ScVal[] = []): Promise<T> {
     const tx = buildReadCallTransaction(this.networkPassphrase, contractId, method, args);
     const simulation = await withRetry(() => this.server.simulateTransaction(tx));
-    return decodeSimulationResult(method, simulation);
+    return decodeSimulationResult(method, simulation) as T;
   }
 
   /**
@@ -216,7 +235,7 @@ export class StarboundClient {
     const account = await withRetry(() => this.server.getAccount(options.sourceAddress));
     const unprepared = buildUnpreparedTransaction(this.networkPassphrase, account, [options.operation]);
     const prepared = await withRetry(() => this.server.prepareTransaction(unprepared));
-    return this.signAndConfirm(prepared, options.sign);
+    return submitAndConfirm(this.server, this.networkPassphrase, prepared, options.sign);
   }
 
   /**
@@ -232,30 +251,7 @@ export class StarboundClient {
   async submitClassicTransaction(options: ClassicCallOptions): Promise<rpc.Api.GetSuccessfulTransactionResponse> {
     const account = await withRetry(() => this.server.getAccount(options.sourceAddress));
     const tx = buildUnpreparedTransaction(this.networkPassphrase, account, options.operations);
-    return this.signAndConfirm(tx, options.sign);
-  }
-
-  /**
-   * Hands a built transaction to the signer, submits it, and waits for its
-   * final status.
-   *
-   * @param tx - The built (and optionally prepared) transaction to sign and submit.
-   * @param sign - A {@link TransactionSigner} that provides the source account's signature.
-   * @returns The confirmed transaction response once the transaction is finalised.
-   * @throws If the network rejects the transaction or it fails on-chain.
-   */
-  private async signAndConfirm(
-    tx: Transaction,
-    sign: TransactionSigner
-  ): Promise<rpc.Api.GetSuccessfulTransactionResponse> {
-    const signedXdr = await sign(tx.toXDR());
-    const signedTx = TransactionBuilder.fromXDR(signedXdr, this.networkPassphrase) as Transaction;
-
-    const sendResult = await this.server.sendTransaction(signedTx);
-    verifySendWasAccepted(sendResult);
-
-    const finalResult = await this.server.pollTransaction(sendResult.hash);
-    return verifyTransactionSucceeded(finalResult);
+    return submitAndConfirm(this.server, this.networkPassphrase, tx, options.sign);
   }
 }
 
@@ -337,7 +333,7 @@ function buildReadCallTransaction(
  * @returns The decoded native return value.
  * @throws If the simulation returned an error or no result.
  */
-function decodeSimulationResult(method: string, simulation: rpc.Api.SimulateTransactionResponse): any {
+function decodeSimulationResult(method: string, simulation: rpc.Api.SimulateTransactionResponse): unknown {
   if (rpc.Api.isSimulationError(simulation)) {
     throw new SimulationError(`${method}: simulation failed — ${simulation.error}`);
   }

@@ -156,7 +156,7 @@ export class FleetClient {
    */
   async getFleet(playerAddress: string): Promise<Fleet> {
     validateStellarAddress(playerAddress);
-    const raw = await this.client.simulateReadCall(this.client.contractIds.fleet, 'get_fleet', [
+    const raw = await this.client.simulateReadCall<RawFleet>(this.client.contractIds.fleet, 'get_fleet', [
       nativeToScVal(playerAddress, { type: 'address' }),
     ]);
     return toFleet(raw);

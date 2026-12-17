@@ -23,7 +23,7 @@ function makeClient(server: Partial<rpc.Server>): StarboundClient {
     networkPassphrase: 'Test SDF Network ; September 2015',
     contractIds: { galaxyMap: CONTRACT_ID, resources: CONTRACT_ID, fleet: CONTRACT_ID, battle: CONTRACT_ID },
   });
-  (client as any).server = server;
+  Object.defineProperty(client, 'server', { value: server });
   return client;
 }
 
@@ -33,7 +33,7 @@ function successResponse(retval: xdr.ScVal): rpc.Api.SimulateTransactionSuccessR
     latestLedger: 100,
     events: [],
     _parsed: true,
-    transactionData: {} as any,
+    transactionData: {} as rpc.Api.SimulateTransactionSuccessResponse['transactionData'],
     minResourceFee: '100',
     result: { auth: [], retval },
   };

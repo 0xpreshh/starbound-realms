@@ -95,7 +95,7 @@ export class BattleClient {
    */
   async getBattle(battleId: number): Promise<BattleResult> {
     validateNonNegativeInteger(battleId, 'battleId');
-    const raw = await this.client.simulateReadCall(this.client.contractIds.battle, 'get_battle', [
+    const raw = await this.client.simulateReadCall<RawBattleResult>(this.client.contractIds.battle, 'get_battle', [
       nativeToScVal(BigInt(battleId), { type: 'u64' }),
     ]);
     return toBattleResult(raw);

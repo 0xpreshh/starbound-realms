@@ -21,8 +21,8 @@ describe('validateStellarAddress (#237)', () => {
   });
 
   it('rejects null or undefined', () => {
-    expect(() => validateStellarAddress(null as any)).toThrow(ValidationError);
-    expect(() => validateStellarAddress(undefined as any)).toThrow(ValidationError);
+    expect(() => validateStellarAddress(null as unknown as string)).toThrow(ValidationError);
+    expect(() => validateStellarAddress(undefined as unknown as string)).toThrow(ValidationError);
   });
 
   it('rejects an address with wrong length', () => {
@@ -62,8 +62,8 @@ describe('validateNonNegativeInteger (#237)', () => {
   });
 
   it('rejects non-numbers', () => {
-    expect(() => validateNonNegativeInteger('5' as any, 'count')).toThrow(ValidationError);
-    expect(() => validateNonNegativeInteger(null as any, 'count')).toThrow(ValidationError);
+    expect(() => validateNonNegativeInteger('5' as unknown as number, 'count')).toThrow(ValidationError);
+    expect(() => validateNonNegativeInteger(null as unknown as number, 'count')).toThrow(ValidationError);
   });
 });
 
@@ -88,6 +88,6 @@ describe('validatePositiveInteger (#237)', () => {
   });
 
   it('rejects non-numbers', () => {
-    expect(() => validatePositiveInteger('5' as any, 'count')).toThrow(ValidationError);
+    expect(() => validatePositiveInteger('5' as unknown as number, 'count')).toThrow(ValidationError);
   });
 });

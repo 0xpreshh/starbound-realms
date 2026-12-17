@@ -1,11 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Keypair, Operation, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { StarboundClient } from './client.js';
 import { ResourcesClient, resourceTypeToScVal, buildTrustlineKey, RESOURCE_ASSET_CODES } from './resources.js';
 
 const PLAYER = Keypair.random().publicKey();
 
-function makeClient(simulateReadCall: ReturnType<typeof vi.fn>): any {
-  return { simulateReadCall, contractIds: { resources: 'CRESOURCES' } };
+function makeClient(simulateReadCall: ReturnType<typeof vi.fn>): StarboundClient {
+  return { simulateReadCall, contractIds: { resources: 'CRESOURCES' } } as unknown as StarboundClient;
 }
 
 describe('resourceTypeToScVal', () => {
@@ -62,7 +63,7 @@ function existingTrustline(code: string) {
 function trustlineClient(existingCodes: string[], submitClassicTransaction = vi.fn().mockResolvedValue({})) {
   const getLedgerEntries = vi.fn().mockResolvedValue({ entries: existingCodes.map(existingTrustline) });
   return {
-    client: { server: { getLedgerEntries }, submitClassicTransaction, contractIds: { resources: 'CRESOURCES' } } as any,
+    client: { server: { getLedgerEntries }, submitClassicTransaction, contractIds: { resources: 'CRESOURCES' } } as unknown as StarboundClient,
     getLedgerEntries,
     submitClassicTransaction,
   };
@@ -78,7 +79,7 @@ describe('buildTrustlineKey', () => {
   it('builds a trustline ledger key for the player and the given asset', () => {
     const key = buildTrustlineKey(PLAYER, 'IRON', ISSUER);
 
-    const trustLine = (key as any).trustLine;
+    const trustLine = (key as unknown as { trustLine: xdr.LedgerKeyTrustLine }).trustLine;
     expect(key.type).toBe('trustline');
     expect(trustLine.accountId.toJSON()).toBe(PLAYER);
     expect(String(trustLine.asset.alphaNum4.assetCode)).toBe('IRON');
@@ -122,7 +123,10 @@ describe('ResourcesClient.findMissingTrustlines', () => {
 describe('ResourcesClient.establishTrustlines', () => {
   function submittedCodes(submit: ReturnType<typeof vi.fn>): string[] {
     return submit.mock.calls[0][0].operations.map((op: xdr.Operation) => {
-      const decoded = Operation.fromXDRObject(op) as any;
+      const decoded = Operation.fromXDRObject(op) as unknown as {
+        type: string;
+        line: { issuer: string; code: string };
+      };
       expect(decoded.type).toBe('changeTrust');
       expect(decoded.line.issuer).toBe(ISSUER);
       return decoded.line.code;
