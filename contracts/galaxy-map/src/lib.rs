@@ -21,6 +21,8 @@ pub enum DataKey {
     NextAllianceId,
     Paused,
     Season,
+    Scout(Address, u32),
+    PlayerScouted(Address),
 }
 
 // ── Event Types ───────────────────────────────────────────────────────────────
@@ -186,6 +188,30 @@ impl GalaxyMapContract {
 
         env.events()
             .publish((symbol_short!("claimed"), player), system_id);
+    }
+
+    /// Record that `player` has scouted `system_id`, regardless of who (if
+    /// anyone) owns it. Re-scouting a system refreshes the recorded
+    /// timestamp without creating a duplicate entry in `get_scouted`.
+    pub fn scout_system(env: Env, player: Address, system_id: u32) {
+        player.require_auth();
+        require_not_paused(&env);
+
+        if !env.storage().persistent().has(&DataKey::System(system_id)) {
+            panic!("system not found");
+        }
+
+        let scout_key = DataKey::Scout(player.clone(), system_id);
+        let already_scouted = env.storage().persistent().has(&scout_key);
+        let timestamp = env.ledger().timestamp();
+        env.storage().persistent().set(&scout_key, &timestamp);
+
+        if !already_scouted {
+            add_system_to_scouted_list(&env, &player, system_id);
+        }
+
+        env.events()
+            .publish((symbol_short!("scouted"), player), (system_id, timestamp));
     }
 
     /// Transfer a system you own to another player.
@@ -432,6 +458,21 @@ impl GalaxyMapContract {
         page
     }
 
+    /// Returns the ids of every system `player` has scouted, in scouting order.
+    pub fn get_scouted(env: Env, player: Address) -> Vec<u32> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::PlayerScouted(player))
+            .unwrap_or(vec![&env])
+    }
+
+    /// Returns whether `player` has ever scouted `system_id`.
+    pub fn is_scouted_by(env: Env, player: Address, system_id: u32) -> bool {
+        env.storage()
+            .persistent()
+            .has(&DataKey::Scout(player, system_id))
+    }
+
     pub fn get_grid_size(env: Env) -> u32 {
         env.storage()
             .instance()
@@ -676,6 +717,18 @@ fn add_system_to_player_list(env: &Env, player: &Address, system_id: u32) {
         .set(&DataKey::PlayerSystems(player.clone()), &systems);
 }
 
+fn add_system_to_scouted_list(env: &Env, player: &Address, system_id: u32) {
+    let mut scouted: Vec<u32> = env
+        .storage()
+        .persistent()
+        .get(&DataKey::PlayerScouted(player.clone()))
+        .unwrap_or(vec![env]);
+    scouted.push_back(system_id);
+    env.storage()
+        .persistent()
+        .set(&DataKey::PlayerScouted(player.clone()), &scouted);
+}
+
 fn remove_system_from_player_list(env: &Env, player: &Address, system_id: u32) {
     let mut systems = get_player_system_list(env, player);
     if let Some(index) = systems.first_index_of(system_id) {
@@ -892,6 +945,95 @@ mod tests {
         client.claim_system(&next, &3);
 
         assert_eq!(client.get_system(&3).owner, Some(next));
+    }
+
+    #[test]
+    fn scout_system_records_scout_and_emits_event() {
+        let env = Env::default();
+        let (client, _) = setup_galaxy(&env);
+        let player = Address::generate(&env);
+
+        client.scout_system(&player, &3);
+
+        assert!(client.is_scouted_by(&player, &3));
+        assert_eq!(client.get_scouted(&player), vec![&env, 3u32]);
+
+        let (contract, topics, data) = env.events().all().last().unwrap();
+        assert_eq!(contract, client.address);
+        assert_eq!(topics, (symbol_short!("scouted"), player).into_val(&env));
+        let (system_id, _timestamp): (u32, u64) = data.into_val(&env);
+        assert_eq!(system_id, 3);
+    }
+
+    #[test]
+    fn scout_system_can_be_scouted_more_than_once_without_duplicating_list() {
+        let env = Env::default();
+        let (client, _) = setup_galaxy(&env);
+        let player = Address::generate(&env);
+
+        client.scout_system(&player, &3);
+        client.scout_system(&player, &3);
+
+        assert_eq!(client.get_scouted(&player), vec![&env, 3u32]);
+    }
+
+    #[test]
+    #[should_panic(expected = "system not found")]
+    fn scout_system_panics_when_system_does_not_exist() {
+        let env = Env::default();
+        let (client, _) = setup_galaxy(&env);
+        let player = Address::generate(&env);
+
+        client.scout_system(&player, &9999);
+    }
+
+    #[test]
+    #[should_panic]
+    fn scout_system_panics_without_auth() {
+        let env = Env::default();
+        let (client, _) = setup_galaxy(&env);
+        let player = Address::generate(&env);
+        // Replace the blanket auth mock with an empty list: no address is
+        // authorized for anything, so `player.require_auth()` inside
+        // `scout_system` must panic.
+        env.mock_auths(&[]);
+
+        client.scout_system(&player, &3);
+    }
+
+    #[test]
+    fn get_scouted_is_empty_before_any_scouting() {
+        let env = Env::default();
+        let (client, _) = setup_galaxy(&env);
+        let player = Address::generate(&env);
+
+        assert_eq!(client.get_scouted(&player).len(), 0);
+    }
+
+    #[test]
+    fn get_scouted_lists_multiple_scouted_systems_in_order() {
+        let env = Env::default();
+        let (client, _) = setup_galaxy(&env);
+        let player = Address::generate(&env);
+
+        client.scout_system(&player, &1);
+        client.scout_system(&player, &2);
+
+        assert_eq!(client.get_scouted(&player), vec![&env, 1u32, 2u32]);
+    }
+
+    #[test]
+    fn is_scouted_by_true_and_false_cases() {
+        let env = Env::default();
+        let (client, _) = setup_galaxy(&env);
+        let player = Address::generate(&env);
+        let stranger = Address::generate(&env);
+
+        client.scout_system(&player, &3);
+
+        assert!(client.is_scouted_by(&player, &3));
+        assert!(!client.is_scouted_by(&player, &2));
+        assert!(!client.is_scouted_by(&stranger, &3));
     }
 
     #[test]
