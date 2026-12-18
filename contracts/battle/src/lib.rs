@@ -618,6 +618,7 @@ mod tests {
 
     #[contractimpl]
     impl MockGalaxy {
+        /// Test helper: seeds the mock galaxy map with one system owned by `owner`.
         pub fn seed_system(env: Env, owner: Address, defense_rating: u32) {
             let system = StarSystem {
                 owner: Some(owner),
@@ -632,10 +633,12 @@ mod tests {
             env.storage().instance().set(&symbol_short!("system"), &system);
         }
 
+        /// Test helper: returns the single system stored by [`MockGalaxy::seed_system`].
         pub fn get_system(env: Env, _system_id: u32) -> StarSystem {
             env.storage().instance().get(&symbol_short!("system")).unwrap()
         }
 
+        /// Test helper: reassigns the stored system's owner after a battle, requiring `caller`'s auth.
         pub fn transfer_ownership_after_battle(env: Env, caller: Address, _system_id: u32, new_owner: Address) {
             caller.require_auth();
             let mut system: StarSystem = env.storage().instance().get(&symbol_short!("system")).unwrap();
@@ -643,6 +646,7 @@ mod tests {
             env.storage().instance().set(&symbol_short!("system"), &system);
         }
 
+        /// Test helper: returns the stored season, defaulting to `0`.
         pub fn get_season(env: Env) -> u32 {
             env.storage().instance().get(&symbol_short!("season")).unwrap_or(0)
         }
@@ -654,10 +658,12 @@ mod tests {
 
     #[contractimpl]
     impl MockFleet {
+        /// Test helper: stores `fleet` as `player`'s fleet.
         pub fn seed_fleet(env: Env, player: Address, fleet: Fleet) {
             env.storage().persistent().set(&player, &fleet);
         }
 
+        /// Test helper: returns `player`'s fleet, or an empty fleet located at system `0`.
         pub fn get_fleet(env: Env, player: Address) -> Fleet {
             env.storage()
                 .persistent()
@@ -665,6 +671,7 @@ mod tests {
                 .unwrap_or(empty_fleet_with_location(0))
         }
 
+        /// Test helper: appends `losses` for `player` to the loss log, requiring `caller`'s auth.
         pub fn apply_battle_losses(env: Env, caller: Address, player: Address, losses: Fleet) {
             caller.require_auth();
             let mut losses_log: Vec<(Address, Fleet)> = env
@@ -676,6 +683,7 @@ mod tests {
             env.storage().instance().set(&symbol_short!("losses"), &losses_log);
         }
 
+        /// Test helper: returns every loss record applied so far.
         pub fn losses_log(env: Env) -> Vec<(Address, Fleet)> {
             env.storage()
                 .instance()
