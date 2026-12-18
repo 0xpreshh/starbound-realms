@@ -1,6 +1,6 @@
 #![no_std]
 
-use soroban_sdk::{contract, contractclient, contractimpl, contracttype, symbol_short, Address, Env};
+use soroban_sdk::{contract, contractclient, contractimpl, contracttype, symbol_short, vec, Address, Env, Vec};
 
 // ── Storage Keys ──────────────────────────────────────────────────────────[...]
 
@@ -15,6 +15,7 @@ pub enum DataKey {
     Deployed(Address),
     Initialized,
     Paused,
+    PlayersWithFleets,
 }
 
 // ── Types ────────────────────────────────────────────────────────────[...]
@@ -172,9 +173,20 @@ impl FleetContract {
         let mut fleet = get_stored_fleet(&env, &player);
         add_units_to_fleet(&mut fleet, &unit_type, count);
         save_fleet(&env, &player, &fleet);
+        register_player_with_fleet(&env, &player);
 
         env.events()
             .publish((symbol_short!("built"), player), (unit_type, count));
+    }
+
+    /// Every player who has ever built at least one unit, in the order they
+    /// first did so. Lets an admin enumerate players for a season reset
+    /// without needing the list supplied externally.
+    pub fn get_players_with_fleets(env: Env) -> Vec<Address> {
+        env.storage()
+            .instance()
+            .get(&DataKey::PlayersWithFleets)
+            .unwrap_or(vec![&env])
     }
 
     /// Deploys a fleet to a system owned by the player.
@@ -605,6 +617,22 @@ fn save_fleet(env: &Env, player: &Address, fleet: &Fleet) {
     env.storage()
         .persistent()
         .set(&DataKey::Fleet(player.clone()), fleet);
+}
+
+/// Adds `player` to the players-with-fleets registry if not already present.
+fn register_player_with_fleet(env: &Env, player: &Address) {
+    let mut players: Vec<Address> = env
+        .storage()
+        .instance()
+        .get(&DataKey::PlayersWithFleets)
+        .unwrap_or(vec![env]);
+
+    if !players.contains(player) {
+        players.push_back(player.clone());
+        env.storage()
+            .instance()
+            .set(&DataKey::PlayersWithFleets, &players);
+    }
 }
 
 fn add_units_to_fleet(fleet: &mut Fleet, unit: &UnitType, count: u32) {

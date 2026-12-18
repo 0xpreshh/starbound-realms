@@ -44,6 +44,9 @@ pub struct BattleResult {
     pub system_id: u32,
     pub winner: Address,
     pub rounds: u32,
+    /// The galaxy-map season this battle was resolved in, from
+    /// `galaxy_map.get_season()` at resolution time.
+    pub season: u32,
 }
 
 /// Mirrors galaxy_map::ResourceType field-for-field.
@@ -86,6 +89,7 @@ pub enum PactStatus {
 pub trait GalaxyMapInterface {
     fn get_system(env: Env, system_id: u32) -> StarSystem;
     fn transfer_ownership_after_battle(env: Env, caller: Address, system_id: u32, new_owner: Address);
+    fn get_season(env: Env) -> u32;
 }
 
 /// The slice of the fleet contract this contract depends on.
@@ -214,6 +218,7 @@ impl BattleContract {
             system_id,
             winner,
             rounds,
+            season: galaxy_map.get_season(),
         };
         env.storage()
             .persistent()
@@ -630,6 +635,10 @@ mod tests {
             let mut system: StarSystem = env.storage().instance().get(&symbol_short!("system")).unwrap();
             system.owner = Some(new_owner);
             env.storage().instance().set(&symbol_short!("system"), &system);
+        }
+
+        pub fn get_season(env: Env) -> u32 {
+            env.storage().instance().get(&symbol_short!("season")).unwrap_or(0)
         }
     }
 
