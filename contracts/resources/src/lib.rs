@@ -1783,4 +1783,31 @@ mod tests {
             assert_eq!(fx.client.balance(&maker, &ResourceType::Iron), initial_iron - escrowed);
         }
     }
+
+    /// #436: if SAC admin is reassigned away from this contract, `mint` must
+    /// fail cleanly (the SAC rejects the unauthorized mint) rather than
+    /// silently succeeding or corrupting state.
+    #[test]
+    #[should_panic]
+    fn mint_panics_when_sac_admin_is_revoked() {
+        let env = Env::default();
+        let fx = setup_mining(&env);
+        let player = Address::generate(&env);
+
+        // Hand SAC admin for Iron back to the deployer admin address.
+        let iron_addr = ResourcesContract::token_addr(&env, &ResourceType::Iron);
+        token::StellarAssetClient::new(&env, &iron_addr).set_admin(&fx.admin);
+
+        env.mock_auths(&[MockAuth {
+            address: &fx.admin,
+            invoke: &MockAuthInvoke {
+                contract: &fx.client.address,
+                fn_name: "mint",
+                args: (player.clone(), ResourceType::Iron, 100i128).into_val(&env),
+                sub_invokes: &[],
+            },
+        }]);
+
+        fx.client.mint(&player, &ResourceType::Iron, &100);
+    }
 }

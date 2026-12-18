@@ -55,7 +55,7 @@ export async function fetchPlayerByAddress(db: Pool, address: string) {
 
 export async function fetchLeaderboard(db: Pool, limit = 20) {
   const result = await db.query(
-    'SELECT * FROM players ORDER BY systems_owned DESC LIMIT $1',
+    'SELECT * FROM players WHERE systems_owned > 0 ORDER BY systems_owned DESC LIMIT $1',
     [limit]
   );
   return result.rows;
