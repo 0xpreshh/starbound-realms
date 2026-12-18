@@ -1,3 +1,5 @@
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { brotliCompressSync, constants, gzipSync } from 'zlib';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -65,6 +67,33 @@ if (corsOrigins) {
   // browsers reject every cross-origin request (same-origin traffic is unaffected).
   log('warn', 'CORS disabled: CORS_ORIGIN not configured');
 }
+
+app.use((req, res, next) => {
+  const acceptEncoding = String(req.headers['accept-encoding'] ?? '');
+  const useBrotli = acceptEncoding.includes('br');
+  const useGzip = acceptEncoding.includes('gzip');
+  if (!useBrotli && !useGzip) {
+    next();
+    return;
+  }
+
+  const originalEnd = res.end.bind(res) as (...args: any[]) => any;
+  (res as any).end = (...args: any[]) => {
+    const [chunk, ...rest] = args;
+    if (chunk && !res.getHeader('content-encoding')) {
+      const body = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
+      const compressed = useBrotli
+        ? brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } })
+        : gzipSync(body);
+      res.setHeader('content-encoding', useBrotli ? 'br' : 'gzip');
+      res.setHeader('vary', 'Accept-Encoding');
+      res.removeHeader('content-length');
+      return originalEnd(compressed, ...rest);
+    }
+    return originalEnd(...args);
+  };
+  next();
+});
 
 // Explicit request body size limit (#377). 10kb comfortably covers the
 // largest legitimate payload (a trade-offer creation body); anything larger
@@ -147,7 +176,14 @@ function startIndexerIfConfigured() {
     rpcUrl,
     contractIds,
     pollIntervalMs: Number(process.env.INDEXER_POLL_INTERVAL_MS ?? 5000),
-    onError: (err) => log('error', 'Indexer poll cycle failed', { error: String(err) }),
+    onError: (err) => {
+      mkdirSync('logs', { recursive: true });
+      appendFileSync(
+        'logs/indexer-dead-letter.jsonl',
+        `${JSON.stringify({ failedAt: new Date().toISOString(), error: String(err) })}\n`
+      );
+      log('error', 'Indexer poll cycle failed', { error: String(err) });
+    },
   }).catch((err) => log('error', 'Failed to start indexer', { error: String(err) }));
 }
 
