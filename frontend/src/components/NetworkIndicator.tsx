@@ -7,6 +7,7 @@
 
 import { useState, useEffect } from 'react';
 import { StarboundClient } from '@starbound-realms/sdk';
+import { getConfiguredNetworkLabel } from '../lib/starboundClient';
 
 interface NetworkIndicatorProps {
   client: StarboundClient | null;
@@ -31,8 +32,22 @@ export function NetworkIndicator({ client }: NetworkIndicatorProps) {
   const isTestnet = networkInfo.network === 'testnet';
   const isMainnet = networkInfo.network === 'mainnet';
 
+  const configured = getConfiguredNetworkLabel().toLowerCase();
+  const expected = configured === 'mainnet' || configured === 'testnet' ? configured : null;
+  const isUnexpected = expected !== null && networkInfo.network.toLowerCase() !== expected;
+
   return (
-    <div
+    <>
+      {isUnexpected && (
+        <div
+          data-testid="network-warning"
+          role="alert"
+          className="rounded-md border border-red-300 bg-red-50 px-3 py-1 text-xs font-semibold text-red-800"
+        >
+          Wrong network: wallet is on {networkInfo.network}, but this app is configured for {expected}.
+        </div>
+      )}
+      <div
       data-testid="network-indicator"
       className={`
         inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold
@@ -54,7 +69,8 @@ export function NetworkIndicator({ client }: NetworkIndicatorProps) {
         }`}
       />
       {isTestnet ? 'Testnet' : isMainnet ? 'Mainnet' : 'Unknown'}
-    </div>
+      </div>
+    </>
   );
 }
 
