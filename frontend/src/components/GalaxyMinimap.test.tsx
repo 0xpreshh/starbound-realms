@@ -131,4 +131,13 @@ describe('GalaxyMinimap', () => {
     // clickRatio = 0.5; target = 0.5 * 1700 - 300 = 850 - 300 = 550
     expect(targetScroll).toBe(550);
   });
+
+  it('supports arrow key navigation and Enter to navigate', () => {
+    const onNavigate = vi.fn();
+    render(<GalaxyMinimap systems={[makeSystem({ systemId: 1, coordY: 0 }), makeSystem({ systemId: 2, coordY: 20 })]} walletAddress={null} scrollTop={0} gridWidth={10} gridHeight={30} onNavigate={onNavigate} />);
+    const svg = screen.getByRole('img', { name: /galaxy minimap/i });
+    fireEvent.keyDown(svg, { key: 'ArrowDown' });
+    fireEvent.keyDown(svg, { key: 'Enter' });
+    expect(onNavigate).toHaveBeenCalled();
+  });
 });

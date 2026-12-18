@@ -135,11 +135,12 @@ export interface BattleReplayViewerProps {
  */
 export function BattleReplayViewer({ replay, isLoading, error, onClose }: BattleReplayViewerProps) {
   const [roundIndex, setRoundIndex] = useState(0);
+  const reducedMotion = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
   if (isLoading) {
     return (
       <div style={styles.overlay} role="dialog" aria-label="Battle replay">
-        <div style={styles.panel}>
+        <div style={{ ...styles.panel, transition: reducedMotion ? 'none' : 'opacity 0.2s ease' }} data-reduced-motion={String(reducedMotion)}>
           <LoadingIndicator label="Loading replay…" />
         </div>
       </div>
@@ -149,7 +150,7 @@ export function BattleReplayViewer({ replay, isLoading, error, onClose }: Battle
   if (error || !replay) {
     return (
       <div style={styles.overlay} role="dialog" aria-label="Battle replay">
-        <div style={styles.panel}>
+        <div style={{ ...styles.panel, transition: reducedMotion ? 'none' : 'opacity 0.2s ease' }} data-reduced-motion={String(reducedMotion)}>
           <div style={styles.header}>
             <span style={styles.title}>Battle Replay</span>
             <button style={styles.closeBtn} onClick={onClose} aria-label="Close replay">✕</button>
@@ -169,7 +170,7 @@ export function BattleReplayViewer({ replay, isLoading, error, onClose }: Battle
 
   return (
     <div style={styles.overlay} role="dialog" aria-label="Battle replay">
-      <div style={styles.panel}>
+      <div style={{ ...styles.panel, transition: reducedMotion ? 'none' : 'opacity 0.2s ease' }} data-reduced-motion={String(reducedMotion)}>
         <div style={styles.header}>
           <span style={styles.title}>
             Battle #{battle.battleId} — System {battle.systemId}

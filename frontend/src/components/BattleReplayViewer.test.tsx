@@ -132,4 +132,11 @@ describe('BattleReplayViewer', () => {
     const scoutCounts = screen.getAllByText('Scouts');
     expect(scoutCounts).toHaveLength(2);
   });
+
+  it('disables transitions when prefers-reduced-motion is reduce', () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation((q: string) => ({ matches: q === '(prefers-reduced-motion: reduce)' })));
+    render(<BattleReplayViewer replay={makeReplay(1)} isLoading={false} error={null} onClose={vi.fn()} />);
+    expect(screen.getByRole('dialog').firstChild).toHaveAttribute('data-reduced-motion', 'true');
+    vi.unstubAllGlobals();
+  });
 });
