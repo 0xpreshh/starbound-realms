@@ -9,12 +9,20 @@ import { BattleShareView, readSharedBattleId } from './components/BattleShareVie
 import { Leaderboard } from './components/Leaderboard';
 import { RecentlyActivePlayers } from './components/RecentlyActivePlayers';
 import { NotificationProvider, useNotification } from './components/Notifications';
-import { OnboardingModal } from './components/OnboardingModal';
+import { OnboardingModal, ONBOARDING_STEPS } from './components/OnboardingModal';
 import { truncateAddress } from './lib/format';
 import { getConfiguredNetworkLabel } from './lib/starboundClient';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? 'http://localhost:3000';
 const NETWORK_LABEL = getConfiguredNetworkLabel();
+const ONBOARDING_STEPS_WITH_TRADE = [
+  ...ONBOARDING_STEPS.slice(0, 4),
+  {
+    title: 'Trade resources',
+    body: 'Open the Trade tab to offer one resource for another. Escrowed offers settle on-chain once a taker accepts.',
+  },
+  ...ONBOARDING_STEPS.slice(4),
+];
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -248,6 +256,23 @@ const styles: Record<string, React.CSSProperties> = {
     marginBottom: '1rem',
     color: 'var(--text)',
   },
+
+  sectionError: {
+    color: 'var(--text-muted)',
+    fontSize: '0.9rem',
+    margin: '0.5rem 0',
+  },
+
+  retryButton: {
+    background: 'transparent',
+    color: 'var(--accent)',
+    border: '1px solid var(--border)',
+    borderRadius: '8px',
+    padding: '0.4rem 0.9rem',
+    fontSize: '0.85rem',
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+  },
 };
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -277,7 +302,7 @@ function AppContent() {
   return (
     <div style={styles.page}>
       {/* First-time-visitor guide (#138) — shows once, tracked in localStorage */}
-      <OnboardingModal />
+      <OnboardingModal steps={ONBOARDING_STEPS_WITH_TRADE} />
 
       {/* Nav */}
       <nav style={styles.nav}>
@@ -449,13 +474,27 @@ function AppContent() {
  * rate-limited `GET /leaderboard` call only fires while the section is open.
  */
 function LeaderboardSection() {
+  const [retryKey, setRetryKey] = useState(0);
+  return <LeaderboardSectionContent key={retryKey} onRetry={() => setRetryKey((key) => key + 1)} />;
+}
+
+function LeaderboardSectionContent({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation();
   const { players, isLoading, error } = useLeaderboard(BACKEND_URL);
 
   return (
     <section style={styles.leaderboardSection}>
       <h2 style={styles.leaderboardTitle}>{t('sections.leaderboard')}</h2>
-      <Leaderboard players={players} isLoading={isLoading} error={error} />
+      {error ? (
+        <div>
+          <p style={styles.sectionError}>{error}</p>
+          <button type="button" style={styles.retryButton} onClick={onRetry}>
+            Retry
+          </button>
+        </div>
+      ) : (
+        <Leaderboard players={players} isLoading={isLoading} error={error} />
+      )}
     </section>
   );
 }
@@ -463,6 +502,11 @@ function LeaderboardSection() {
 // ── Recently active players ───────────────────────────────────────────────────
 
 function RecentlyActivePlayersSection() {
+  const [retryKey, setRetryKey] = useState(0);
+  return <RecentlyActivePlayersSectionContent key={retryKey} onRetry={() => setRetryKey((key) => key + 1)} />;
+}
+
+function RecentlyActivePlayersSectionContent({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation();
   const { players, isLoading, error } = useRecentlyActivePlayers(BACKEND_URL);
 
@@ -471,7 +515,16 @@ function RecentlyActivePlayersSection() {
       <h2 id="recently-active-title" style={styles.leaderboardTitle}>
         {t('sections.recentlyActive')}
       </h2>
-      <RecentlyActivePlayers players={players} isLoading={isLoading} error={error} />
+      {error ? (
+        <div>
+          <p style={styles.sectionError}>{error}</p>
+          <button type="button" style={styles.retryButton} onClick={onRetry}>
+            Retry
+          </button>
+        </div>
+      ) : (
+        <RecentlyActivePlayers players={players} isLoading={isLoading} error={error} />
+      )}
     </section>
   );
 }
