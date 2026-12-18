@@ -54,6 +54,9 @@ cd frontend && pnpm dev
 
 Full setup instructions: [`docs/contributing.md`](docs/contributing.md)
 
+For common Soroban RPC and contract-call failures during local development,
+see [`docs/rpc-troubleshooting.md`](docs/rpc-troubleshooting.md).
+
 ---
 
 ## End-to-End Tests

@@ -681,9 +681,16 @@ fn unit_cost(unit: &UnitType) -> UnitCost {
 /// Cost of building `count` units of the given type.
 fn total_build_cost(unit: &UnitType, count: u32) -> UnitCost {
     let single = unit_cost(unit);
+    let count = i128::from(count);
     UnitCost {
-        iron: single.iron * count as i128,
-        energy: single.energy * count as i128,
+        iron: single
+            .iron
+            .checked_mul(count)
+            .expect("unit build cost overflow"),
+        energy: single
+            .energy
+            .checked_mul(count)
+            .expect("unit build cost overflow"),
     }
 }
 

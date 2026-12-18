@@ -158,6 +158,12 @@ impl BattleContract {
     /// defender's fleet, applying any losses, and transferring system ownership
     /// if the attacker wins.
     ///
+    /// Each round rolls the attack power (unit attack values, with a 50% counter
+    /// bonus) against the defender's fleet defense plus the system defense
+    /// rating. The losing side takes damage equal to the roll difference. The
+    /// loop stops when a fleet is empty or `MAX_BATTLE_ROUNDS` is reached; at
+    /// the cap, the higher final power wins and ties favor the defender.
+    ///
     /// # Arguments
     /// * `attacker` - The player initiating combat.
     /// * `defender` - The current owner of the system being contested.
