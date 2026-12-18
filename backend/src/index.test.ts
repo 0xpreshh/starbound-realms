@@ -249,6 +249,29 @@ describe('index.ts app wiring', () => {
     expect(csp).toContain("default-src 'none'");
   });
 
+  // ── Request body size limit (#377) ──────────────────────────────────────────
+
+  it('rejects an oversized JSON request body with 413', async () => {
+    const app = await loadApp();
+
+    const oversizedNote = 'x'.repeat(11 * 1024); // over the 10kb limit
+    const res = await request(app)
+      .post('/trades')
+      .send({ maker: 'G'.repeat(56), note: oversizedNote });
+
+    expect(res.status).toBe(413);
+  });
+
+  it('accepts a JSON request body within the size limit', async () => {
+    const app = await loadApp();
+
+    const res = await request(app)
+      .post('/trades')
+      .send({ maker: 'G'.repeat(56) });
+
+    expect(res.status).not.toBe(413);
+  });
+
   it('does not start the indexer when SOROBAN_RPC_URL is missing', async () => {
     vi.stubEnv('SOROBAN_RPC_URL', '');
     vi.stubEnv('CONTRACT_GALAXY_MAP', 'CGALAXY');
