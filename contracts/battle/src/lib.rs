@@ -1249,6 +1249,40 @@ mod tests {
         client.resolve_battle(&attacker, &defender, &1);
     }
 
+    #[test]
+    #[should_panic(expected = "caller is not the admin")]
+    fn unpause_panics_for_non_admin_caller() {
+        let env = Env::default();
+        let (client, _) = setup_battle(&env);
+        let stranger = Address::generate(&env);
+
+        client.unpause(&stranger);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn propose_pact_is_blocked_while_paused() {
+        let env = Env::default();
+        let (client, admin) = setup_battle(&env);
+        let proposer = Address::generate(&env);
+        let addressee = Address::generate(&env);
+
+        client.pause(&admin);
+        client.propose_pact(&proposer, &addressee);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn accept_pact_is_blocked_while_paused() {
+        let env = Env::default();
+        let (client, admin) = setup_battle(&env);
+        let acceptor = Address::generate(&env);
+        let proposer = Address::generate(&env);
+
+        client.pause(&admin);
+        client.accept_pact(&acceptor, &proposer);
+    }
+
     // ── Fuzz tests (#242) ─────────────────────────────────────────────────────
 
     /// Helper to test battle resolution with various fleet compositions

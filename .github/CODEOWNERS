@@ -1,21 +1,31 @@
-# CODEOWNERS file for starbound-realms (#112)
+# CODEOWNERS file for starbound-realms (#112, #407)
 # PRs touching each area automatically request the right reviewer.
+# Reviewer list matches the code-owner table in CONTRIBUTING.md.
 
-# Contracts
+# Contracts (Rust / Soroban)
 /contracts/ @OlaGreat
 
-# Frontend
+# Frontend (React / TypeScript)
 /frontend/ @OlaGreat
 
-# Backend
+# Backend & indexer (Node.js / TypeScript)
 /backend/ @OlaGreat
 
-# SDK
+# TypeScript SDK
 /sdk/ @OlaGreat
 
-# CI/CD
+# CI/CD, workflows and repository config
 /.github/ @OlaGreat
 
 # Documentation
 /docs/ @OlaGreat
 *.md @OlaGreat
+
+# Tooling and deployment scripts
+/scripts/ @OlaGreat
+
+# Root workspace configuration
+/Cargo.toml @OlaGreat
+/Cargo.lock @OlaGreat
+/package.json @OlaGreat
+/pnpm-workspace.yaml @OlaGreat
