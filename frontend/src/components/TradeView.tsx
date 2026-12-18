@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { TradeClient, TradeOffer, TradeResourceType } from '@starbound-realms/sdk';
 import { getStarboundClient } from '../lib/starboundClient';
 import { truncateAddress } from '../lib/format';
-import { LoadingIndicator } from './LoadingIndicator';
+import { TradeViewSkeleton } from './TradeViewSkeleton';
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -181,7 +181,7 @@ export function TradeView({ walletAddress, backendUrl }: TradeViewProps) {
     <div style={styles.section}>
       {/* Open offers */}
       <h3 style={styles.title}>Open Trade Offers</h3>
-      {isLoading && <LoadingIndicator label="Loading offers…" />}
+      {isLoading && <TradeViewSkeleton />}
       {listError && <p style={styles.textMuted}>{listError}</p>}
       {!isLoading && !listError && (
         <ul style={styles.offerList} aria-label="Open trade offers">
