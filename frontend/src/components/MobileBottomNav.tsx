@@ -2,7 +2,7 @@ import React from 'react';
 import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 
 /** The top-level views a connected player can switch between on a small screen. */
-export type GameTab = 'galaxy' | 'fleet' | 'battles' | 'profile';
+export type GameTab = 'galaxy' | 'fleet' | 'battles' | 'trade' | 'profile';
 
 export interface MobileTabDefinition {
   id: GameTab;
@@ -14,6 +14,7 @@ export const MOBILE_TABS: MobileTabDefinition[] = [
   { id: 'galaxy', label: 'Galaxy', icon: '🌌' },
   { id: 'fleet', label: 'Fleet', icon: '🚀' },
   { id: 'battles', label: 'Battles', icon: '⚔️' },
+  { id: 'trade', label: 'Trade', icon: '💱' },
   { id: 'profile', label: 'Profile', icon: '👤' },
 ];
 
