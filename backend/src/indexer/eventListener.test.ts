@@ -11,7 +11,12 @@ vi.mock('./processor', () => ({
   processEvent: vi.fn(),
 }));
 
+vi.mock('../logger', () => ({
+  log: vi.fn(),
+}));
+
 import { processEvent } from './processor';
+import { log } from '../logger';
 
 // ── Fixtures ───────────────────────────────────────────────────────────
 
@@ -135,6 +140,38 @@ describe('fetchContractEvents', () => {
 describe('runIndexerPollCycle', () => {
   beforeEach(() => {
     vi.mocked(processEvent).mockClear();
+    vi.mocked(log).mockClear();
+  });
+
+  // ── Poll cycle logging (#376) ────────────────────────────────────────────
+
+  it('logs the ledger range and event count for a cycle with events', async () => {
+    const rawEvent = makeRawEvent();
+    const server = {
+      getEvents: vi.fn().mockResolvedValue({ events: [rawEvent], latestLedger: 100 }),
+    } as unknown as rpc.Server;
+
+    await runIndexerPollCycle(server, {} as any, [CONTRACT_ID], 1);
+
+    expect(log).toHaveBeenCalledWith(
+      'info',
+      'indexer poll cycle completed',
+      { startLedger: 1, latestLedger: 100, eventCount: 1 }
+    );
+  });
+
+  it('logs a zero event count for a cycle with no events', async () => {
+    const server = {
+      getEvents: vi.fn().mockResolvedValue({ events: [], latestLedger: 50 }),
+    } as unknown as rpc.Server;
+
+    await runIndexerPollCycle(server, {} as any, [CONTRACT_ID], 10);
+
+    expect(log).toHaveBeenCalledWith(
+      'info',
+      'indexer poll cycle completed',
+      { startLedger: 10, latestLedger: 50, eventCount: 0 }
+    );
   });
 
   it('persists every decoded event via the processor', async () => {

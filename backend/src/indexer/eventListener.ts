@@ -2,6 +2,7 @@ import { rpc, xdr, scValToNative } from '@stellar/stellar-sdk';
 import { Pool } from 'pg';
 import { processEvent, ContractEvent, EventBroadcaster } from './processor';
 import { CircuitBreaker, CircuitState } from './circuitBreaker';
+import { log } from '../logger';
 
 // ── Decoding ───────────────────────────────────────────────────────────
 
@@ -107,6 +108,12 @@ export async function runIndexerPollCycle(
   const events = decodeContractEvents(response.events);
 
   await persistContractEvents(db, events, broadcast);
+
+  log('info', 'indexer poll cycle completed', {
+    startLedger,
+    latestLedger: response.latestLedger,
+    eventCount: events.length,
+  });
 
   return response.latestLedger + 1;
 }
