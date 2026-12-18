@@ -1279,4 +1279,42 @@ mod tests {
 
         assert_eq!(fx.client.balance(&player, &ResourceType::Iron), 100);
     }
+
+    #[test]
+    fn fuzz_create_trade_offer_adversarial_inputs() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        let maker = Address::generate(&env);
+        let initial_iron = 1_000i128;
+        fx.client.mint(&maker, &ResourceType::Iron, &initial_iron);
+
+        let cases = [
+            (0i128, 10i128, 100u64, false),
+            (10, 0, 100, false),
+            (-1, 10, 100, false),
+            (10, -1, 100, false),
+            (i128::MIN, 10, 100, false),
+            (10, i128::MIN, 100, false),
+            (i128::MAX, 10, 100, false),
+            (10, 10, 0, false),
+            (10, i128::MAX, 100, true),
+        ];
+
+        let mut escrowed = 0i128;
+        for (offer_amt, want_amt, expires_at, should_succeed) in cases {
+            let res = fx.client.try_create_trade_offer(
+                &maker,
+                &ResourceType::Iron,
+                &offer_amt,
+                &ResourceType::Energy,
+                &want_amt,
+                &expires_at,
+            );
+            assert_eq!(res.is_ok(), should_succeed);
+            if should_succeed {
+                escrowed += offer_amt;
+            }
+            assert_eq!(fx.client.balance(&maker, &ResourceType::Iron), initial_iron - escrowed);
+        }
+    }
 }

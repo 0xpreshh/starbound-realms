@@ -328,7 +328,7 @@ export function GameView({ walletAddress, signTransaction, backendUrl }: GameVie
               </div>
             )}
 
-            {isTabVisible('profile') && (
+            {isTabVisible('trade') && (
               <div>
                 <h2 style={styles.galaxyTitle}>Trade</h2>
                 <TradeView walletAddress={walletAddress} backendUrl={backendUrl} />

@@ -65,6 +65,7 @@ describe('MobileBottomNav', () => {
     expect(screen.getByTestId('mobile-nav-battles')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('mobile-nav-galaxy')).not.toHaveAttribute('aria-current');
     expect(screen.getByTestId('mobile-nav-fleet')).not.toHaveAttribute('aria-current');
+    expect(screen.getByTestId('mobile-nav-trade')).not.toHaveAttribute('aria-current');
     expect(screen.getByTestId('mobile-nav-profile')).not.toHaveAttribute('aria-current');
   });
 

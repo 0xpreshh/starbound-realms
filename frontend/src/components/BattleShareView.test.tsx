@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { BattleShareView, readSharedBattleId } from './BattleShareView';
 
 const ATTACKER = 'GATTACKER111111111111111111111111111111111111111111111111';
@@ -86,5 +86,23 @@ describe('BattleShareView', () => {
     render(<BattleShareView backendUrl="http://backend.example" battleId={42} />);
 
     expect(await screen.findByRole('link', { name: /back to starbound realms/i })).toBeInTheDocument();
+  });
+
+  it('copies the share link and shows temporary confirmation', async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => battleResponse() });
+
+    render(<BattleShareView backendUrl="http://backend.example" battleId={42} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /copy share link/i }));
+    });
+
+    expect(writeText).toHaveBeenCalledWith(window.location.href);
+    expect(screen.getByRole('button', { name: /copied!/i })).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(2000));
+    expect(screen.getByRole('button', { name: /copy share link/i })).toBeInTheDocument();
+    vi.useRealTimers();
   });
 });
