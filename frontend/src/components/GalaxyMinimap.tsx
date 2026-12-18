@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GalaxySystem } from '../hooks/useGalaxyData';
 import { getSystemColor } from './GalaxyMap';
@@ -66,6 +66,7 @@ export function GalaxyMinimap({
 }: GalaxyMinimapProps) {
   const { t } = useTranslation();
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const [focusedIdx, setFocusedIdx] = useState(0);
 
   if (gridWidth === 0 || gridHeight === 0 || systems.length === 0) {
     return null;
@@ -85,6 +86,10 @@ export function GalaxyMinimap({
     onNavigate(clampedY);
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); setFocusedIdx((i) => Math.min(systems.length - 1, i + 1)); } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); setFocusedIdx((i) => Math.max(0, i - 1)); } else if ((e.key === 'Enter' || e.key === ' ') && onNavigate && systems[focusedIdx]) { e.preventDefault(); onNavigate(Math.max(0, Math.min(fullHeight - viewportHeight, systems[focusedIdx].coordY * rowSize - viewportHeight / 2))); }
+  };
+
   const indicatorHeight = Math.min(viewportHeight, fullHeight);
   const strokeWidth = Math.max(2, Math.round(fullWidth / 80));
 
@@ -102,7 +107,7 @@ export function GalaxyMinimap({
         ref={svgRef}
         viewBox={`0 0 ${fullWidth} ${fullHeight}`}
         style={styles.svg}
-        onClick={handleClick}
+        onClick={handleClick} tabIndex={0} onKeyDown={handleKeyDown}
         role="img"
         aria-label={t('minimap.ariaLabel')}
       >
@@ -116,7 +121,7 @@ export function GalaxyMinimap({
             width={cellSize}
             height={cellSize}
             rx={2}
-            fill={getSystemColor(system, walletAddress)}
+            fill={getSystemColor(system, walletAddress)} stroke={systems[focusedIdx]?.systemId === system.systemId ? '#ffffff' : undefined} strokeWidth={systems[focusedIdx]?.systemId === system.systemId ? strokeWidth : undefined}
           />
         ))}
 

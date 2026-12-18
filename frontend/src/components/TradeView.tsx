@@ -3,6 +3,7 @@ import { TradeClient, TradeOffer, TradeResourceType } from '@starbound-realms/sd
 import { getStarboundClient } from '../lib/starboundClient';
 import { truncateAddress } from '../lib/format';
 import { TradeViewSkeleton } from './TradeViewSkeleton';
+import { useNotifications } from './Notifications';
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -102,6 +103,7 @@ const RESOURCE_OPTIONS: TradeResourceType[] = ['Iron', 'Energy', 'Plasma'];
  * Closes issues #204.
  */
 export function TradeView({ walletAddress, backendUrl }: TradeViewProps) {
+  const { notify } = useNotifications();
   const [offers, setOffers] = useState<TradeOffer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -142,9 +144,11 @@ export function TradeView({ walletAddress, backendUrl }: TradeViewProps) {
       setAcceptError(null);
       try {
         await makeClient().acceptOffer(offerId, walletAddress);
+        notify(`Trade offer #${offerId} accepted`);
         await loadOffers();
       } catch (err) {
         setAcceptError(err instanceof Error ? err.message : String(err));
+        notify('Failed to accept trade offer');
       } finally {
         setAcceptingId(null);
       }
@@ -165,11 +169,13 @@ export function TradeView({ walletAddress, backendUrl }: TradeViewProps) {
       setCreating(true);
       try {
         await makeClient().createOffer(walletAddress, offerResource, parsedOffer, wantResource, parsedWant);
+        notify('Trade offer posted');
         setOfferAmount('');
         setWantAmount('');
         await loadOffers();
       } catch (err) {
         setCreateError(err instanceof Error ? err.message : String(err));
+        notify('Failed to create trade offer');
       } finally {
         setCreating(false);
       }
@@ -186,8 +192,8 @@ export function TradeView({ walletAddress, backendUrl }: TradeViewProps) {
       {!isLoading && !listError && (
         <ul style={styles.offerList} aria-label="Open trade offers">
           {offers.length === 0 && (
-            <li>
-              <p style={styles.textMuted}>No open offers. Create one below.</p>
+            <li role="status" data-testid="trade-empty-state" style={{ ...styles.offerItem, borderStyle: 'dashed', justifyContent: 'center', textAlign: 'center', padding: '1.5rem' }}>
+              <p style={styles.textMuted}>No open trade offers yet. Create one below to start trading.</p>
             </li>
           )}
           {offers.map((offer) => (
