@@ -73,6 +73,19 @@ Soroban contract emits event
 - All state-mutating functions require Soroban auth (`env.require_auth`)
 - Randomness uses Soroban's built-in `Prng` — seeded per-ledger, verifiable
 
+### Cross-Contract Call Graph
+
+Production cross-contract calls, as found in each contract's non-test code. Arrows point from caller to callee. `galaxy-map` makes no outbound calls; it only accepts calls from the others.
+
+```mermaid
+flowchart LR
+  battle -->|"get_system, get_season, transfer_ownership_after_battle"| galaxy_map["galaxy-map"]
+  battle -->|"get_fleet, apply_battle_losses"| fleet
+  fleet -->|"get_grid_size, get_system"| galaxy_map
+  fleet -->|"burn"| resources
+  resources -->|"get_system, get_grid_size, upgrade_system"| galaxy_map
+```
+
 ### `galaxy-map` Contract
 
 **Storage schema:**
@@ -177,6 +190,16 @@ Polls Soroban RPC for contract events across configured contract IDs. Decodes an
 | GET | `/leaderboard` | Top players |
 
 ---
+
+### Trade Offer Flow
+
+One trade offer, traced from the contract call to the rendered row:
+
+1. **Contract:** `create_trade_offer` in `contracts/resources/src/lib.rs` moves the offered amount into escrow and publishes `trade_offered`. `accept_trade_offer` settles the swap and publishes `trade_accepted`. `cancel_trade_offer` publishes `trade_cancelled`.
+2. **Indexer:** `backend/src/indexer/processor.ts` switches on those event names. `trade_offered` goes to `processTradeOffered`. `trade_accepted` and `trade_cancelled` go to `processTradeOfferClosed` with `accepted` or `cancelled`. Rows are written to `trade_offers`.
+3. **API:** `backend/src/api/routes/trade.ts` serves `GET /trades` (open offers, paginated), `POST /trades`, and `POST /trades/:offerId/accept`.
+4. **SDK:** `sdk/src/trade.ts` is the typed client for the trade calls.
+5. **Frontend:** `frontend/src/components/TradeView.tsx` lists open offers from `GET /trades` and handles create and accept.
 
 ## Environment Variables
 
