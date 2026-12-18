@@ -195,6 +195,7 @@ impl ResourcesContract {
     pub fn configure_mint_approvers(env: Env, caller: Address, approvers: Vec<Address>, threshold: u32) {
         caller.require_auth();
         verify_caller_is_admin(&env, &caller);
+        require_not_paused(&env);
 
         if threshold == 0 || threshold > approvers.len() {
             panic!("invalid mint threshold");
@@ -1469,6 +1470,175 @@ mod tests {
         fx.client.pause(&fx.admin);
 
         fx.client.burn(&player, &ResourceType::Iron, &5);
+    }
+
+    #[test]
+    #[should_panic(expected = "caller is not the admin")]
+    fn unpause_panics_for_non_admin_caller() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        let stranger = Address::generate(&env);
+
+        fx.client.unpause(&stranger);
+    }
+
+    #[test]
+    #[should_panic(expected = "caller is not the admin")]
+    fn configure_mint_approvers_panics_for_non_admin_caller() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        let stranger = Address::generate(&env);
+        let mut approvers = Vec::new(&env);
+        approvers.push_back(fx.admin.clone());
+
+        fx.client.configure_mint_approvers(&stranger, &approvers, &1);
+    }
+
+    #[test]
+    #[should_panic(expected = "caller is not the admin")]
+    fn reset_season_panics_for_non_admin_caller() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        let stranger = Address::generate(&env);
+
+        fx.client.reset_season(&stranger);
+    }
+
+    #[test]
+    #[should_panic]
+    fn mint_panics_when_called_by_a_non_admin() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        let stranger = Address::generate(&env);
+        let player = Address::generate(&env);
+
+        env.mock_auths(&[MockAuth {
+            address: &stranger,
+            invoke: &MockAuthInvoke {
+                contract: &fx.client.address,
+                fn_name: "mint",
+                args: (player.clone(), ResourceType::Iron, 100i128).into_val(&env),
+                sub_invokes: &[],
+            },
+        }]);
+
+        fx.client.mint(&player, &ResourceType::Iron, &100);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn configure_mint_approvers_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        let mut approvers = Vec::new(&env);
+        approvers.push_back(fx.admin.clone());
+        fx.client.pause(&fx.admin);
+
+        fx.client.configure_mint_approvers(&fx.admin, &approvers, &1);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn propose_mint_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        let player = Address::generate(&env);
+        fx.client.pause(&fx.admin);
+
+        fx.client.propose_mint(&fx.admin, &player, &ResourceType::Iron, &100);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn approve_mint_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        fx.client.pause(&fx.admin);
+
+        fx.client.approve_mint(&fx.admin, &0);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn set_galaxy_map_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        let galaxy = Address::generate(&env);
+        fx.client.pause(&fx.admin);
+
+        fx.client.set_galaxy_map(&fx.admin, &galaxy);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn mine_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        let player = Address::generate(&env);
+        fx.client.pause(&fx.admin);
+
+        fx.client.mine(&player, &3);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn upgrade_system_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        let player = Address::generate(&env);
+        fx.client.pause(&fx.admin);
+
+        fx.client.upgrade_system(&player, &0);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn create_trade_offer_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        let maker = Address::generate(&env);
+        fx.client.pause(&fx.admin);
+
+        fx.client.create_trade_offer(
+            &maker,
+            &ResourceType::Iron,
+            &10,
+            &ResourceType::Energy,
+            &10,
+            &100u64,
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn accept_trade_offer_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        let player = Address::generate(&env);
+        fx.client.pause(&fx.admin);
+
+        fx.client.accept_trade_offer(&player, &0);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn cancel_trade_offer_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_resources(&env);
+        let maker = Address::generate(&env);
+        fx.client.pause(&fx.admin);
+
+        fx.client.cancel_trade_offer(&maker, &0);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn reset_season_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_mining(&env);
+        fx.client.pause(&fx.admin);
+
+        fx.client.reset_season(&fx.admin);
     }
 
     // ── admin mint after SAC admin handoff (#137) ─────────────────────────────

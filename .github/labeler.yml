@@ -1,0 +1,22 @@
+# Path-based PR labels (#408). Matches the area labels in CONTRIBUTING.md.
+frontend:
+  - changed-files:
+      - any-glob-to-any-file: 'frontend/**'
+
+backend:
+  - changed-files:
+      - any-glob-to-any-file: 'backend/**'
+
+contracts:
+  - changed-files:
+      - any-glob-to-any-file: 'contracts/**'
+
+sdk:
+  - changed-files:
+      - any-glob-to-any-file: 'sdk/**'
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'docs/**'
+          - '**/*.md'

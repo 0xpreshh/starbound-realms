@@ -302,6 +302,7 @@ impl GalaxyMapContract {
     pub fn set_battle_contract(env: Env, caller: Address, battle_contract: Address) {
         caller.require_auth();
         verify_caller_is_admin(&env, &caller);
+        require_not_paused(&env);
 
         env.storage()
             .instance()
@@ -357,6 +358,7 @@ impl GalaxyMapContract {
     /// Returns `true` when an event was triggered, `false` when the cooldown
     /// skipped the call.
     pub fn trigger_random_event(env: Env) -> bool {
+        require_not_paused(&env);
         let current_ledger = env.ledger().sequence();
         let last: u32 = env
             .storage()
@@ -486,6 +488,7 @@ impl GalaxyMapContract {
     pub fn reset_season(env: Env, caller: Address) {
         caller.require_auth();
         verify_caller_is_admin(&env, &caller);
+        require_not_paused(&env);
 
         let grid_size: u32 = env
             .storage()
@@ -1613,6 +1616,113 @@ mod tests {
         client.pause(&admin);
 
         client.transfer_ownership(&owner, &0, &new_owner);
+    }
+
+    #[test]
+    #[should_panic(expected = "caller is not the admin")]
+    fn unpause_panics_for_non_admin_caller() {
+        let env = Env::default();
+        let (client, _) = setup_galaxy(&env);
+        let stranger = Address::generate(&env);
+
+        client.unpause(&stranger);
+    }
+
+    #[test]
+    #[should_panic(expected = "caller is not the admin")]
+    fn reset_season_panics_for_non_admin_caller() {
+        let env = Env::default();
+        let (client, _) = setup_galaxy(&env);
+        let stranger = Address::generate(&env);
+
+        client.reset_season(&stranger);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn scout_system_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let (client, admin) = setup_galaxy(&env);
+        let player = Address::generate(&env);
+        client.pause(&admin);
+
+        client.scout_system(&player, &0);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn transfer_ownership_after_battle_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let (client, admin) = setup_galaxy(&env);
+        let battle = register_battle_contract(&env, &client, &admin);
+        let new_owner = Address::generate(&env);
+
+        client.pause(&admin);
+        battle.trigger_transfer(&client.address, &0, &new_owner);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn set_battle_contract_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let (client, admin) = setup_galaxy(&env);
+        let battle_id = env.register(MockBattle, ());
+        client.pause(&admin);
+
+        client.set_battle_contract(&admin, &battle_id);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn trigger_random_event_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let (client, admin) = setup_galaxy(&env);
+        client.pause(&admin);
+
+        client.trigger_random_event();
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn reset_season_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let (client, admin) = setup_galaxy(&env);
+        client.pause(&admin);
+
+        client.reset_season(&admin);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn create_alliance_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let (client, admin) = setup_galaxy(&env);
+        let leader = Address::generate(&env);
+        client.pause(&admin);
+
+        client.create_alliance(&leader, &String::from_str(&env, "Paused"));
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn join_alliance_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let (client, admin) = setup_galaxy(&env);
+        let player = Address::generate(&env);
+        client.pause(&admin);
+
+        client.join_alliance(&player, &0);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn leave_alliance_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let (client, admin) = setup_galaxy(&env);
+        let player = Address::generate(&env);
+        client.pause(&admin);
+
+        client.leave_alliance(&player);
     }
 
     #[test]

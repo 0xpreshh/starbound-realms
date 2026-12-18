@@ -288,6 +288,7 @@ impl FleetContract {
     pub fn set_battle_contract(env: Env, caller: Address, battle_contract: Address) {
         caller.require_auth();
         verify_caller_is_admin(&env, &caller);
+        require_not_paused(&env);
 
         env.storage()
             .instance()
@@ -421,6 +422,7 @@ impl FleetContract {
     pub fn reset_player_fleet(env: Env, caller: Address, player: Address) {
         caller.require_auth();
         verify_caller_is_admin(&env, &caller);
+        require_not_paused(&env);
 
         save_fleet(&env, &player, &empty_fleet());
         env.storage()
@@ -1733,6 +1735,83 @@ mod tests {
         fx.client.pause(&fx.admin);
 
         fx.client.move_fleet(&player, &1);
+    }
+
+    #[test]
+    #[should_panic(expected = "caller is not the admin")]
+    fn unpause_panics_for_non_admin_caller() {
+        let env = Env::default();
+        let fx = setup_fleet(&env);
+        let stranger = Address::generate(&env);
+
+        fx.client.unpause(&stranger);
+    }
+
+    #[test]
+    #[should_panic(expected = "caller is not the admin")]
+    fn reset_player_fleet_panics_for_non_admin_caller() {
+        let env = Env::default();
+        let fx = setup_fleet(&env);
+        let stranger = Address::generate(&env);
+        let player = Address::generate(&env);
+
+        fx.client.reset_player_fleet(&stranger, &player);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn deploy_fleet_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_fleet(&env);
+        let player = Address::generate(&env);
+        fx.client.pause(&fx.admin);
+
+        fx.client.deploy_fleet(&player, &0);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn set_battle_contract_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_fleet(&env);
+        let battle_id = env.register(MockBattle, ());
+        fx.client.pause(&fx.admin);
+
+        fx.client.set_battle_contract(&fx.admin, &battle_id);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn apply_battle_losses_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_fleet(&env);
+        let battle = register_battle_contract(&env, &fx);
+        let player = Address::generate(&env);
+        fx.client.pause(&fx.admin);
+
+        battle.trigger_losses(&fx.client.address, &player, &losses(1));
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn deduct_upkeep_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_fleet(&env);
+        let player = Address::generate(&env);
+        fx.client.pause(&fx.admin);
+
+        fx.client.deduct_upkeep(&player);
+    }
+
+    #[test]
+    #[should_panic(expected = "contract is paused")]
+    fn reset_player_fleet_panics_when_contract_is_paused() {
+        let env = Env::default();
+        let fx = setup_fleet(&env);
+        let player = Address::generate(&env);
+        fx.client.pause(&fx.admin);
+
+        fx.client.reset_player_fleet(&fx.admin, &player);
     }
 
     // ── Upkeep tests (#293) ───────────────────────────────────────────────────
