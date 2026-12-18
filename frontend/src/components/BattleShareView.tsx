@@ -112,6 +112,18 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '0.9rem',
     fontWeight: 600,
   },
+
+  copyButton: {
+    alignSelf: 'flex-start',
+    padding: '0.45rem 0.9rem',
+    borderRadius: '6px',
+    border: '1px solid var(--border)',
+    background: 'transparent',
+    color: 'var(--text)',
+    fontSize: '0.85rem',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
 };
 
 export interface BattleShareViewProps {
@@ -127,6 +139,13 @@ export function BattleShareView({ backendUrl, battleId }: BattleShareViewProps) 
   const [battle, setBattle] = useState<SharedBattle | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyLink = async () => {
+    await navigator.clipboard?.writeText(window.location.href);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -204,6 +223,10 @@ export function BattleShareView({ backendUrl, battleId }: BattleShareViewProps) 
             </div>
           </>
         )}
+
+        <button type="button" onClick={handleCopyLink} style={styles.copyButton}>
+          {copied ? 'Copied!' : 'Copy share link'}
+        </button>
 
         <a href={window.location.pathname} style={styles.link}>
           Back to Starbound Realms
