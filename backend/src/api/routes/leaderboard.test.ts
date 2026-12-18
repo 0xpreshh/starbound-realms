@@ -39,6 +39,16 @@ describe('GET /leaderboard', () => {
     expect(vi.mocked(fetchLeaderboard)).toHaveBeenCalledWith(db);
   });
 
+  it('accepts page and limit query params', async () => {
+    vi.mocked(fetchLeaderboard).mockResolvedValue([]);
+
+    const res = await request(buildApp()).get('/leaderboard?page=2&limit=10');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ players: [] });
+    expect(vi.mocked(fetchLeaderboard)).toHaveBeenCalledWith(db);
+  });
+
   it('returns an empty players array when no players exist', async () => {
     vi.mocked(fetchLeaderboard).mockResolvedValue([]);
 
