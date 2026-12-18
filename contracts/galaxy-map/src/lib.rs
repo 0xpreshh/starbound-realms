@@ -20,6 +20,7 @@ pub enum DataKey {
     PlayerAlliance(Address),
     NextAllianceId,
     Paused,
+    Season,
 }
 
 // ── Event Types ───────────────────────────────────────────────────────────────
@@ -150,6 +151,13 @@ impl GalaxyMapContract {
         env.storage()
             .instance()
             .set(&DataKey::Initialized, &true);
+        env.storage().instance().set(&DataKey::Season, &0u32);
+    }
+
+    /// The current season number. Starts at 0 and increments by one each time
+    /// `reset_season` runs.
+    pub fn get_season(env: Env) -> u32 {
+        env.storage().instance().get(&DataKey::Season).unwrap_or(0)
     }
 
     /// Claim an unclaimed star system.
@@ -459,6 +467,11 @@ impl GalaxyMapContract {
                 .set(&DataKey::System(id), &system);
             id += 1;
         }
+
+        let season: u32 = env.storage().instance().get(&DataKey::Season).unwrap_or(0);
+        env.storage()
+            .instance()
+            .set(&DataKey::Season, &(season + 1));
     }
 
     /// Create a new alliance. The caller becomes the leader and first member.
