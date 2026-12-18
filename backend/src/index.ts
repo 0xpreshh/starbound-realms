@@ -66,7 +66,10 @@ if (corsOrigins) {
   log('warn', 'CORS disabled: CORS_ORIGIN not configured');
 }
 
-app.use(express.json());
+// Explicit request body size limit (#377). 10kb comfortably covers the
+// largest legitimate payload (a trade-offer creation body); anything larger
+// is rejected with a 413 before it reaches a route handler.
+app.use(express.json({ limit: '10kb' }));
 app.use(requestLogger({ recordHttpRequest, recordHttpDuration }));
 app.use(standardLimiter);
 
