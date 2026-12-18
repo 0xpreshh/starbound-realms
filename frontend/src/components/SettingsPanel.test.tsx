@@ -153,4 +153,19 @@ describe('SettingsPanel', () => {
       expect(stored.soundEffects).toBe(false);
     });
   });
+
+  it('restores all preferences after remounting', async () => {
+    const { unmount } = render(<SettingsPanel network="Testnet" />);
+    fireEvent.click(screen.getByRole('button', { name: /settings/i }));
+    fireEvent.click(screen.getByLabelText(/light mode/i));
+    fireEvent.click(screen.getByLabelText(/sound effects/i));
+    fireEvent.click(screen.getByLabelText(/notifications/i));
+    unmount();
+
+    render(<SettingsPanel network="Testnet" />);
+    fireEvent.click(screen.getByRole('button', { name: /settings/i }));
+    expect((screen.getByLabelText(/light mode/i) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText(/sound effects/i) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByLabelText(/notifications/i) as HTMLInputElement).checked).toBe(false);
+  });
 });
