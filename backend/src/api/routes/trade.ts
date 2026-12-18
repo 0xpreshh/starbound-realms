@@ -7,12 +7,13 @@ import {
   acceptTradeOffer,
 } from '../../db/queries';
 import { parseStellarAddress, parseIntegerId } from '../validators';
+import { tradeOfferLimiter } from '../middleware/rateLimit';
 
 export function createTradeRouter(db: Pool): Router {
   const router = Router();
 
   router.get('/', listOffers(db));
-  router.post('/', createOffer(db));
+  router.post('/', tradeOfferLimiter, createOffer(db));
   router.post('/:offerId/accept', acceptOffer(db));
 
   return router;

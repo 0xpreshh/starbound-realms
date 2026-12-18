@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import express from 'express';
 import request from 'supertest';
-import { addressLimiter } from './rateLimit';
+import { addressLimiter, tradeOfferLimiter } from './rateLimit';
 
 describe('addressLimiter (#236)', () => {
   let app: express.Application;
@@ -66,5 +66,35 @@ describe('addressLimiter (#236)', () => {
     expect(res.status).toBe(200);
     expect(res.headers).toHaveProperty('ratelimit-limit');
     expect(res.headers).toHaveProperty('ratelimit-remaining');
+  });
+});
+
+describe('tradeOfferLimiter (#378)', () => {
+  let app: express.Application;
+
+  beforeEach(() => {
+    app = express();
+    app.post('/trades', tradeOfferLimiter, (req, res) => {
+      res.status(201).json({ ok: true });
+    });
+  });
+
+  it('allows requests below the trade-offer creation limit', async () => {
+    const res = await request(app).post('/trades');
+    expect(res.status).toBe(201);
+  });
+
+  it('enforces a stricter limit than the general read limiter', async () => {
+    const requests = [];
+    for (let i = 0; i < 15; i++) {
+      requests.push(request(app).post('/trades'));
+    }
+    const results = await Promise.all(requests);
+
+    const successCount = results.filter((r) => r.status === 201).length;
+    const rateLimitedCount = results.filter((r) => r.status === 429).length;
+
+    expect(successCount).toBe(10);
+    expect(rateLimitedCount).toBe(5);
   });
 });
