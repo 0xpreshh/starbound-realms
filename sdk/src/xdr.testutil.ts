@@ -6,6 +6,12 @@ import { scValToNative, xdr } from '@stellar/stellar-sdk';
  * not the method accessors (op.body().invokeHostFunctionOp()...) of earlier versions.
  */
 export function decodeInvokeArgs(operation: xdr.Operation): unknown[] {
-  const { args } = (operation as any).body.invokeHostFunctionOp.hostFunction.invokeContract;
-  return args.map((arg: xdr.ScVal) => scValToNative(arg));
+  const { args } = (operation as unknown as {
+    body: {
+      invokeHostFunctionOp: {
+        hostFunction: { invokeContract: { args: xdr.ScVal[] } };
+      };
+    };
+  }).body.invokeHostFunctionOp.hostFunction.invokeContract;
+  return args.map(scValToNative);
 }

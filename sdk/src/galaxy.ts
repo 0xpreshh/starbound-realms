@@ -63,7 +63,7 @@ export class GalaxyClient {
    */
   async getSystem(systemId: number): Promise<StarSystem> {
     validateNonNegativeInteger(systemId, 'systemId');
-    const raw = await this.client.simulateReadCall(this.client.contractIds.galaxyMap, 'get_system', [
+    const raw = await this.client.simulateReadCall<RawStarSystem>(this.client.contractIds.galaxyMap, 'get_system', [
       nativeToScVal(systemId, { type: 'u32' }),
     ]);
     return toStarSystem(systemId, raw);
@@ -78,7 +78,7 @@ export class GalaxyClient {
    */
   async getPlayerSystems(playerAddress: string): Promise<number[]> {
     validateStellarAddress(playerAddress);
-    return this.client.simulateReadCall(this.client.contractIds.galaxyMap, 'get_player_systems', [
+    return this.client.simulateReadCall<number[]>(this.client.contractIds.galaxyMap, 'get_player_systems', [
       nativeToScVal(playerAddress, { type: 'address' }),
     ]);
   }
@@ -104,7 +104,7 @@ export class GalaxyClient {
       nativeToScVal(offset, { type: 'u32' }),
       nativeToScVal(pageSize, { type: 'u32' }),
     ];
-    return this.client.simulateReadCall(
+    return this.client.simulateReadCall<number[]>(
       this.client.contractIds.galaxyMap,
       'get_player_systems_page',
       args,
@@ -118,7 +118,7 @@ export class GalaxyClient {
    *   of systems is `grid_size * grid_size`.
    */
   async getGridSize(): Promise<number> {
-    return this.client.simulateReadCall(this.client.contractIds.galaxyMap, 'get_grid_size', []);
+    return this.client.simulateReadCall<number>(this.client.contractIds.galaxyMap, 'get_grid_size', []);
   }
 
   /**

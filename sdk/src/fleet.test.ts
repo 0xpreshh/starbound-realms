@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { decodeInvokeArgs } from './xdr.testutil.js';
+import { StarboundClient } from './client.js';
 import { Keypair, scValToNative, StrKey } from '@stellar/stellar-sdk';
 import {
   getUnitCost,
@@ -141,8 +142,8 @@ function emptyFleet(): Fleet {
 const PLAYER = Keypair.random().publicKey();
 const FLEET_ID = StrKey.encodeContract(Buffer.alloc(32, 7));
 
-function makeClient(overrides: Record<string, ReturnType<typeof vi.fn>>): any {
-  return { contractIds: { fleet: FLEET_ID }, ...overrides };
+function makeClient(overrides: Record<string, ReturnType<typeof vi.fn>>): StarboundClient {
+  return { contractIds: { fleet: FLEET_ID }, ...overrides } as unknown as StarboundClient;
 }
 
 describe('FleetClient.getFleet', () => {

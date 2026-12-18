@@ -44,11 +44,11 @@ export class TradeClient {
       const trades = data.trades || data.offers || [];
       return trades.map(toTradeOffer);
     }
-    const raw = (await this.client.simulateReadCall(
+    const raw = await this.client.simulateReadCall<RawTradeOffer[]>(
       this.client.contractIds.resources,
       'get_open_trade_offers',
       [nativeToScVal(offset, { type: 'u32' }), nativeToScVal(limit, { type: 'u32' })]
-    )) as RawTradeOffer[];
+    );
     return raw.map(toTradeOffer);
   }
 

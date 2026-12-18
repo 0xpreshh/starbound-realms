@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { decodeInvokeArgs } from './xdr.testutil.js';
 import { Keypair, nativeToScVal, scValToNative, StrKey } from '@stellar/stellar-sdk';
 import { didAttackerWin, getBattleLoser, wasBattleDecisive, BattleClient, BattleResult } from './battle.js';
+import { StarboundClient } from './client.js';
 
 const ATTACKER = 'GATTACKER111111111111111111111111111111111111111111111111';
 const DEFENDER = 'GDEFENDER111111111111111111111111111111111111111111111111';
@@ -45,8 +46,8 @@ describe('wasBattleDecisive', () => {
 });
 
 describe('BattleClient.getBattle', () => {
-  function makeClient(simulateReadCall: ReturnType<typeof vi.fn>): any {
-    return { simulateReadCall, contractIds: { battle: 'CBATTLE' } };
+  function makeClient(simulateReadCall: ReturnType<typeof vi.fn>): StarboundClient {
+    return { simulateReadCall, contractIds: { battle: 'CBATTLE' } } as unknown as StarboundClient;
   }
 
   // Shape exactly as scValToNative decodes the contract's BattleResult:
@@ -93,8 +94,8 @@ describe('BattleClient.resolveBattle', () => {
   const ATTACKER_ADDR = Keypair.random().publicKey();
   const DEFENDER_ADDR = Keypair.random().publicKey();
 
-  function makeClient(overrides: Record<string, ReturnType<typeof vi.fn>>): any {
-    return { contractIds: { battle: BATTLE_ID }, ...overrides };
+  function makeClient(overrides: Record<string, ReturnType<typeof vi.fn>>): StarboundClient {
+    return { contractIds: { battle: BATTLE_ID }, ...overrides } as unknown as StarboundClient;
   }
 
   it('submits a resolve_battle call and returns the decoded battle id', async () => {

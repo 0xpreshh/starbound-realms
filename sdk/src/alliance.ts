@@ -1,6 +1,13 @@
 import { Contract, nativeToScVal } from '@stellar/stellar-sdk';
 import { StarboundClient, TransactionSigner } from './client.js';
 
+export interface Alliance {
+  id: number;
+  leader: string;
+  name: string;
+  members: string[];
+}
+
 /**
  * SDK client for the alliance Soroban contract.
  *
@@ -71,8 +78,8 @@ export class AllianceClient {
     });
   }
 
-  async getAlliance(allianceId: string): Promise<any> {
-    return this.client.simulateReadCall(this.getContractId(), 'get_alliance', [
+  async getAlliance(allianceId: string): Promise<Alliance> {
+    return this.client.simulateReadCall<Alliance>(this.getContractId(), 'get_alliance', [
       nativeToScVal(allianceId, { type: 'string' }),
     ]);
   }

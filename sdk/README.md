@@ -6,7 +6,9 @@ TypeScript SDK for interacting with the Starbound Realms Soroban smart contracts
 
 ## Installation
 
-The SDK is a workspace package — it is not published to npm yet. To use it inside this monorepo, reference it as a workspace dependency:
+The SDK is currently an internal monorepo package and is not published to npm.
+Its package manifest is marked `private` to prevent accidental publication. To
+use it inside this monorepo, reference it as a workspace dependency:
 
 ```json
 {
@@ -22,6 +24,16 @@ Then build the SDK before any package that depends on it:
 cd sdk
 pnpm run build
 ```
+
+### Publishing status
+
+There is no current intent to publish `@starbound-realms/sdk` as a public npm
+package. Before a public release, maintainers would need to explicitly remove
+the `private` guard, decide and document a release/versioning process, add npm
+package metadata and an explicit publish file list/exports, and verify a clean
+packed install outside the workspace (including the generated `dist` files and
+the supported `@stellar/stellar-sdk` peer dependency range). Until then,
+workspace consumers should use `workspace:*` as shown above.
 
 ### `@stellar/stellar-sdk` version requirement (`>=17.2.1 <18.0.0`)
 
