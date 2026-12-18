@@ -1401,5 +1401,42 @@ mod tests {
             assert!(record.rounds <= MAX_BATTLE_ROUNDS);
         }
     }
+
+    #[test]
+    fn battle_resolution_never_loses_more_units_than_the_combined_fleets_held() {
+        // Property-style check (#388): across a spread of generated attacker/defender
+        // compositions, the total units reported as lost can never exceed the total
+        // units that existed before the battle (no silent creation/duplication).
+        let compositions = [
+            (3u32, 2u32, 1u32, 0u32, 1u32, 1u32, 1u32, 1u32),
+            (0, 0, 0, 5, 5, 0, 0, 0),
+            (10, 0, 0, 0, 0, 10, 0, 0),
+            (1, 1, 1, 1, 1, 1, 1, 1),
+            (7, 3, 2, 1, 1, 1, 1, 1),
+        ];
+
+        for (a_s, a_f, a_c, a_d, d_s, d_f, d_c, d_d) in compositions {
+            let env = Env::default();
+            let fx = setup_resolvable_battle(&env);
+            let attacker = Address::generate(&env);
+            let defender = Address::generate(&env);
+            fx.galaxy.seed_system(&defender, &5);
+            fx.fleet.seed_fleet(&attacker, &fleet_of(a_s, a_f, a_c, a_d));
+            fx.fleet.seed_fleet(&defender, &fleet_of(d_s, d_f, d_c, d_d));
+
+            let pre_total = a_s + a_f + a_c + a_d + d_s + d_f + d_c + d_d;
+
+            fx.client.resolve_battle(&attacker, &defender, &1);
+
+            let total_lost: u32 = fx
+                .fleet
+                .losses_log()
+                .iter()
+                .map(|(_, loss)| loss.scouts + loss.fighters + loss.cruisers + loss.dreadnoughts)
+                .sum();
+
+            assert!(total_lost <= pre_total, "reported losses exceeded total pre-battle units");
+        }
+    }
 }
 
