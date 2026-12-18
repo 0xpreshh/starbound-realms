@@ -58,7 +58,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   confirmButton: {
     background: 'var(--red)',
-    color: '#fff',
+    color: '#080b14',
   },
 };
 
@@ -79,7 +79,7 @@ export function MainnetConfirmationDialog({ action, onConfirm, onCancel }: Mainn
     <div style={styles.overlay} onClick={onCancel}>
       <div style={styles.dialog} onClick={(e) => e.stopPropagation()}>
         <h2 style={styles.title}>
-          <span style={styles.warningIcon}>⚠️</span>
+          <span style={styles.warningIcon} aria-hidden="true">⚠️</span>
           {t('mainnet_confirmation.title', 'Mainnet Transaction')}
         </h2>
         <div style={styles.message}>

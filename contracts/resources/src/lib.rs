@@ -432,6 +432,29 @@ impl ResourcesContract {
         client.balance(&player)
     }
 
+    /// Creates an open trade offer, escrowing `offer_amount` of `offer_resource` in the
+    /// contract until the offer is accepted or cancelled.
+    ///
+    /// # Parameters
+    /// - `env`: The Soroban execution environment.
+    /// - `maker`: The player creating the offer and funding the escrow.
+    /// - `offer_resource`: The resource the maker gives away.
+    /// - `offer_amount`: How much of `offer_resource` the maker escrows (must be positive).
+    /// - `want_resource`: The resource the maker expects in return (must differ from `offer_resource`).
+    /// - `want_amount`: How much of `want_resource` the taker must pay (must be positive).
+    /// - `expires_at`: Ledger timestamp after which the offer can no longer be accepted.
+    ///
+    /// # Returns
+    /// The new offer id.
+    ///
+    /// # Authorization
+    /// Requires authorization from `maker` (`maker.require_auth()`), plus a token allowance
+    /// covering the escrowed `offer_amount`.
+    ///
+    /// # Panics
+    /// - Panics if either amount is not positive, if both resources are the same, or if
+    ///   `expires_at` is not in the future.
+    /// - Panics if the contract is paused or the escrow transfer fails.
     pub fn create_trade_offer(
         env: Env,
         maker: Address,
@@ -496,6 +519,20 @@ impl ResourcesContract {
         offer_id
     }
 
+    /// Accepts an open trade offer, paying `want_amount` of `want_resource` to the maker and
+    /// releasing the escrowed `offer_amount` of `offer_resource` to `taker`.
+    ///
+    /// # Parameters
+    /// - `env`: The Soroban execution environment.
+    /// - `taker`: The player accepting the offer and paying `want_amount`.
+    /// - `offer_id`: The id of the offer to accept.
+    ///
+    /// # Authorization
+    /// Requires authorization from `taker` (`taker.require_auth()`).
+    ///
+    /// # Panics
+    /// - Panics if the offer does not exist, is not open, has expired, or belongs to `taker`.
+    /// - Panics if the contract is paused or a token transfer fails.
     pub fn accept_trade_offer(env: Env, taker: Address, offer_id: u64) {
         taker.require_auth();
         require_not_paused(&env);
@@ -538,6 +575,19 @@ impl ResourcesContract {
         );
     }
 
+    /// Cancels an open trade offer and refunds the escrowed `offer_amount` to `maker`.
+    ///
+    /// # Parameters
+    /// - `env`: The Soroban execution environment.
+    /// - `maker`: The player who created the offer; the refund is sent here.
+    /// - `offer_id`: The id of the offer to cancel.
+    ///
+    /// # Authorization
+    /// Requires authorization from `maker` (`maker.require_auth()`).
+    ///
+    /// # Panics
+    /// - Panics if the offer does not exist, was not created by `maker`, or is not open.
+    /// - Panics if the contract is paused or the refund transfer fails.
     pub fn cancel_trade_offer(env: Env, maker: Address, offer_id: u64) {
         maker.require_auth();
         require_not_paused(&env);
@@ -568,6 +618,22 @@ impl ResourcesContract {
             .publish((Symbol::new(&env, "trade_cancelled"), maker), offer_id);
     }
 
+    /// Returns a page of open, unexpired trade offers.
+    ///
+    /// # Parameters
+    /// - `env`: The Soroban execution environment.
+    /// - `offset`: Number of live offers to skip before collecting results.
+    /// - `limit`: Maximum number of offers to return (at most `MAX_TRADE_PAGE_SIZE`).
+    ///
+    /// # Returns
+    /// The matching [`TradeOffer`] values, newest last. Expired offers are filtered out and do
+    /// not count towards `offset` or `limit`.
+    ///
+    /// # Authorization
+    /// None — this is a read-only view function.
+    ///
+    /// # Panics
+    /// - Panics if `limit` exceeds `MAX_TRADE_PAGE_SIZE`.
     pub fn get_open_trade_offers(env: Env, offset: u32, limit: u32) -> Vec<TradeOffer> {
         if limit > MAX_TRADE_PAGE_SIZE {
             panic!("trade page limit exceeded");
@@ -1087,6 +1153,7 @@ mod tests {
 
     #[contractimpl]
     impl MockGalaxy {
+        /// Test helper: seeds the mock galaxy map with one system owned by `owner`.
         pub fn seed_system(env: Env, owner: Address, resource_type: ResourceType, resource_yield: u32, last_claimed: u64) {
             let system = StarSystem {
                 owner: Some(owner),
@@ -1101,6 +1168,7 @@ mod tests {
             env.storage().instance().set(&symbol_short!("system"), &system);
         }
 
+        /// Test helper: returns the single system stored by [`MockGalaxy::seed_system`].
         pub fn get_system(env: Env, _system_id: u32) -> StarSystem {
             env.storage().instance().get(&symbol_short!("system")).unwrap()
         }

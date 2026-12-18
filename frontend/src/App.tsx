@@ -55,6 +55,8 @@ const styles: Record<string, React.CSSProperties> = {
 
   navLink: {
     color: 'var(--text-muted)',
+    background: 'transparent',
+    border: 'none',
     textDecoration: 'none',
     fontSize: '0.9rem',
     transition: 'color 0.2s',
@@ -375,7 +377,7 @@ function AppContent() {
             (step, i, arr) => (
               <React.Fragment key={step}>
                 <span style={styles.gameLoopStep}>{step}</span>
-                {i < arr.length - 1 && <span style={styles.gameLoopArrow}>→</span>}
+                {i < arr.length - 1 && <span style={styles.gameLoopArrow} aria-hidden="true">→</span>}
               </React.Fragment>
             )
           )}
@@ -406,7 +408,7 @@ function AppContent() {
           { icon: '🔐', title: t('features.trustless.title'), desc: t('features.trustless.desc') },
         ].map((f) => (
           <div key={f.title} style={styles.featureCard}>
-            <div style={styles.featureIcon}>{f.icon}</div>
+            <div style={styles.featureIcon} aria-hidden="true">{f.icon}</div>
             <div style={styles.featureTitle}>{f.title}</div>
             <div style={styles.featureDesc}>{f.desc}</div>
           </div>
