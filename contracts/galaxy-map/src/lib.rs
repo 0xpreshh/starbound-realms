@@ -426,6 +426,10 @@ impl GalaxyMapContract {
         true
     }
 
+    /// Returns the star system stored under `system_id`.
+    ///
+    /// # Panics
+    /// Panics with `"system not found"` if no system exists for that ID.
     pub fn get_system(env: Env, system_id: u32) -> StarSystem {
         env.storage()
             .persistent()
@@ -433,6 +437,8 @@ impl GalaxyMapContract {
             .expect("system not found")
     }
 
+    /// Returns the IDs of every system `player` owns. Returns an empty list if
+    /// the player owns none. For large lists, use [`get_player_systems_page`].
     pub fn get_player_systems(env: Env, player: Address) -> Vec<u32> {
         env.storage()
             .persistent()
@@ -475,6 +481,10 @@ impl GalaxyMapContract {
             .has(&DataKey::Scout(player, system_id))
     }
 
+    /// Returns the grid size set by `initialize`.
+    ///
+    /// # Panics
+    /// Panics with `"not initialized"` if the contract has not been initialized.
     pub fn get_grid_size(env: Env) -> u32 {
         env.storage()
             .instance()
@@ -618,6 +628,10 @@ impl GalaxyMapContract {
             .publish((Symbol::new(&env, "alliance_left"), player), alliance_id);
     }
 
+    /// Returns the alliance with the given ID.
+    ///
+    /// # Panics
+    /// Panics with `"alliance not found"` if no alliance exists for that ID.
     pub fn get_alliance(env: Env, alliance_id: u32) -> Alliance {
         env.storage()
             .persistent()
@@ -625,6 +639,8 @@ impl GalaxyMapContract {
             .expect("alliance not found")
     }
 
+    /// Returns the ID of the alliance `player` belongs to, or `None` if the
+    /// player is not in an alliance.
     pub fn get_player_alliance(env: Env, player: Address) -> Option<u32> {
         env.storage().instance().get(&DataKey::PlayerAlliance(player))
     }
