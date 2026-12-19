@@ -8,6 +8,7 @@
 import { useState, useEffect } from 'react';
 import { StarboundClient } from '@starbound-realms/sdk';
 import { getConfiguredNetworkLabel } from '../lib/starboundClient';
+import { ContractAddressCopy } from './ContractAddressCopy';
 
 interface NetworkIndicatorProps {
   client: StarboundClient | null;
@@ -70,6 +71,7 @@ export function NetworkIndicator({ client }: NetworkIndicatorProps) {
       />
       {isTestnet ? 'Testnet' : isMainnet ? 'Mainnet' : 'Unknown'}
       </div>
+      <ContractAddressCopy />
     </>
   );
 }
