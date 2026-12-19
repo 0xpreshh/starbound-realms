@@ -659,3 +659,62 @@ describe('GameView', () => {
     });
   });
 });
+
+// ── Backend unreachable (#421) ───────────────────────────────────────────────
+
+describe('GameView when the backend is unreachable', () => {
+  it('renders every panel without crashing when all backend calls fail', () => {
+    // Simulate every data-fetching hook (and the trade API, which reads the
+    // backend directly via TradeClient — not mocked here, so its real
+    // fetch-like call rejects) reporting a failure, as if the backend host
+    // were completely unreachable.
+    fleetState.error = 'failed to fetch fleet: network error';
+    balancesState.error = 'failed to fetch balances: network error';
+    profileState.error = 'failed to fetch profile: network error';
+    historyState.error = 'failed to fetch battle history: network error';
+    recentBattlesState.error = 'failed to fetch recent battles: network error';
+    trustlinesState.error = 'failed to fetch trustlines: network error';
+    // The galaxy fetch intentionally keeps succeeding (with no systems) here:
+    // GameView only renders the fleet/profile/trade/battle-log panels once
+    // `!galaxyError`, so a failed galaxy fetch would hide every other panel
+    // rather than exercising their own per-panel error handling.
+    galaxyState.error = null;
+
+    expect(() => renderGameView()).not.toThrow();
+
+    // Every panel composed by GameView is still present...
+    expect(screen.getByTestId('galaxy-map')).toBeInTheDocument();
+    expect(screen.getByTestId('fleet')).toBeInTheDocument();
+    expect(screen.getByTestId('resource-balances')).toBeInTheDocument();
+    expect(screen.getByTestId('player-profile')).toBeInTheDocument();
+    expect(screen.getByTestId('battle-log')).toBeInTheDocument();
+    expect(screen.getByTestId('battle-feed')).toBeInTheDocument();
+    expect(screen.getByText(/trade/i)).toBeInTheDocument();
+
+    // ...and the errors that have a dedicated per-panel error path are
+    // visible somewhere on the page, rather than swallowed silently.
+    expect(screen.getByText(/failed to fetch trustlines/i)).toBeInTheDocument();
+    expect(screen.getByText(/failed to fetch fleet/i)).toBeInTheDocument();
+    expect(screen.getByText(/failed to fetch balances/i)).toBeInTheDocument();
+  });
+
+  it('renders a galaxy-level error without crashing when the galaxy fetch itself fails', () => {
+    // When the galaxy call fails, GameView intentionally hides the
+    // fleet/profile/trade/battle-log panels (they all live behind
+    // `!galaxyLoading && !galaxyError`); this test locks in that it still
+    // renders a clear error instead of throwing, and keeps the
+    // always-visible battle feed section up.
+    galaxyState.error = 'failed to fetch galaxy: network error';
+    fleetState.error = 'failed to fetch fleet: network error';
+    balancesState.error = 'failed to fetch balances: network error';
+    profileState.error = 'failed to fetch profile: network error';
+    historyState.error = 'failed to fetch battle history: network error';
+    recentBattlesState.error = 'failed to fetch recent battles: network error';
+
+    expect(() => renderGameView()).not.toThrow();
+
+    expect(screen.getByText(/failed to fetch galaxy/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('galaxy-map')).not.toBeInTheDocument();
+    expect(screen.getByTestId('battle-feed')).toBeInTheDocument();
+  });
+});

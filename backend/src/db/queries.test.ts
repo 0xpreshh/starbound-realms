@@ -18,6 +18,7 @@ import {
   addAllianceMember,
   removeAllianceMember,
   fetchAllianceByPlayer,
+  pruneStaleTradeOffers,
 } from './queries';
 
 function fakeDb(rows: any[] = []) {
@@ -385,5 +386,28 @@ describe('fetchAllianceByPlayer', () => {
       ],
     });
     expect(db.query).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('pruneStaleTradeOffers', () => {
+  it('closes open offers older than maxAgeDays and returns their offer_ids', async () => {
+    const db = fakeDb([{ offer_id: 'offer-1' }, { offer_id: 'offer-2' }]);
+
+    const closed = await pruneStaleTradeOffers(db, 30);
+
+    const [sql, params] = db.query.mock.calls[0];
+    expect(sql).toMatch(/UPDATE trade_offers/);
+    expect(sql).toMatch(/SET status = 'cancelled'/);
+    expect(sql).toMatch(/WHERE status = 'open'/);
+    expect(params).toEqual([30]);
+    expect(closed).toEqual(['offer-1', 'offer-2']);
+  });
+
+  it('returns an empty array when nothing is stale', async () => {
+    const db = fakeDb([]);
+
+    const closed = await pruneStaleTradeOffers(db, 30);
+
+    expect(closed).toEqual([]);
   });
 });

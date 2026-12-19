@@ -15,6 +15,7 @@ import { createMetricsHandler, recordHttpRequest, recordHttpDuration } from './a
 import { standardLimiter, strictLimiter } from './api/middleware/rateLimit';
 import { errorHandler } from './api/middleware/errorHandler';
 import { startIndexer } from './indexer/indexer';
+import { startTradeOfferPruner } from './jobs/tradeOfferPruner';
 import { log, requestLogger } from './logger';
 
 // ── Environment Validation ────────────────────────────────────────────────────
@@ -128,6 +129,16 @@ app.listen(PORT, () => {
 });
 
 startIndexerIfConfigured();
+
+// Periodically close stale open trade offers so the table doesn't grow
+// unbounded and TradeView isn't cluttered with offers nobody will ever
+// accept (#415). Runs daily by default; override via env for tests/ops.
+startTradeOfferPruner({
+  db,
+  maxAgeDays: Number(process.env.TRADE_OFFER_MAX_AGE_DAYS ?? 30),
+  intervalMs: Number(process.env.TRADE_OFFER_PRUNE_INTERVAL_MS ?? 24 * 60 * 60 * 1000),
+  onError: (err) => log('error', 'Trade offer prune cycle failed', { error: String(err) }),
+});
 
 export default app;
 
