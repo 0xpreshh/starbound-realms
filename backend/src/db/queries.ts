@@ -350,6 +350,25 @@ export async function updateTradeOfferStatus(db: Pool, offerId: string, status: 
   return result.rows[0] ?? null;
 }
 
+/**
+ * Closes trade offers that are still 'open' but were created more than
+ * `maxAgeDays` days ago (#415). There's no on-chain/off-chain expiry field on
+ * a trade offer, so "expired" here means "stale": nobody accepted or
+ * cancelled it within the age threshold. Offers are cancelled rather than
+ * deleted so the history remains available for auditing/leaderboard-style
+ * queries. Returns the offer_ids that were closed.
+ */
+export async function pruneStaleTradeOffers(db: Pool, maxAgeDays: number): Promise<string[]> {
+  const result = await db.query(
+    `UPDATE trade_offers
+     SET status = 'cancelled', updated_at = NOW()
+     WHERE status = 'open' AND created_at < NOW() - ($1 || ' days')::INTERVAL
+     RETURNING offer_id`,
+    [maxAgeDays]
+  );
+  return result.rows.map((row) => row.offer_id);
+}
+
 // ── Galaxy Events (#207) ──────────────────────────────────────────────────────
 
 export async function saveGalaxyEvent(
